@@ -26,9 +26,9 @@ The server owns all game state; clients only send moves. Games live in memory, s
 | Route | What it does |
 | --- | --- |
 | `GET /levels` | List levels (`level_id`, `name`) |
-| `POST /games` `{"level_id": "level-01"}` | Start a game, returns `{game_id, level_id, state, events}` |
+| `POST /games` `{"level_id": "level-01"}` | Start a game, returns `{game_id, level_id, state, events, legal_steps, can_interact}` |
 | `GET /games/{game_id}` | Current state |
-| `POST /games/{game_id}/moves` | Play one turn, returns the new state and an `events` log |
+| `POST /games/{game_id}/moves` | Play one turn, returns the same shape with the new state and an `events` log |
 
 Move bodies, tagged by `action`:
 

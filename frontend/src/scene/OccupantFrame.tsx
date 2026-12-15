@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Coordinate, Direction } from '../state/useVaultStore'
+import type { Coordinate, Direction } from '../state/types'
 import { FLOOR_OFFSET, anchorQuaternion, coordToWorld } from './vaultLayout'
 
 /** Shared character proportions for the player and guards. */

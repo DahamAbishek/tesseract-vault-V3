@@ -28,6 +28,8 @@ def test_new_game_returns_the_starting_state():
     assert game["state"]["turn_count"] == 0
     assert game["state"]["player_position"] == [0, 0, 0]
     assert len(game["state"]["rooms"]) == 27
+    assert sorted(game["legal_steps"]) == ["+x", "+z"]
+    assert game["can_interact"] is False
     assert client.get(f"/games/{game['game_id']}").json()["state"] == game["state"]
 
 

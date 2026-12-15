@@ -1,4 +1,4 @@
-import type { Direction, FaceType } from '../state/useVaultStore'
+import type { Direction, FaceType } from '../state/types'
 import { PALETTE, PANEL_THICKNESS, ROOM_SIZE, faceTransform } from './vaultLayout'
 
 /** Side length of the square doorway cut into a door panel. */

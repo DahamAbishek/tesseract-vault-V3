@@ -24,6 +24,7 @@ from app.core.matrix import direction_between, get_connections, neighbor_coordin
 from app.core.models import (
     Coordinate,
     DetectionState,
+    Direction,
     GameStatus,
     Guard,
     InteractMove,
@@ -124,6 +125,35 @@ def _patrol_step(state: VaultState, guard: Guard) -> Guard:
 
 # --- player actions --------------------------------------------------------------
 
+def _blocked_reason(state: VaultState, direction: Direction) -> str | None:
+    """Why the player can't step in `direction` right now, or None if they can."""
+    here = state.player_position
+    target = neighbor_coordinate(here, direction)
+    if target not in get_connections(state, here):
+        return f"No open door toward {direction.value} from {here}"
+    if state.rooms[coord_to_key(target)].locked:
+        return f"Room {target} is locked"
+    return None
+
+
+def legal_steps(state: VaultState) -> list[Direction]:
+    """
+    Directions the player may step in right now. Sent to clients so they can
+    enable controls without working out connectivity themselves. Says nothing
+    about safety: a step into a guard's room is legal, and loses.
+    """
+    if state.status != GameStatus.IN_PROGRESS:
+        return []
+    return [d for d in Direction if _blocked_reason(state, d) is None]
+
+
+def can_interact(state: VaultState) -> bool:
+    """Whether Interact would do something in the player's current room."""
+    if state.status != GameStatus.IN_PROGRESS or state.has_objective:
+        return False
+    return state.rooms[coord_to_key(state.player_position)].room_type == RoomType.OBJECTIVE
+
+
 def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> VaultState:
     if isinstance(move, RotateMove):
         if move.layer_index not in (0, 1, 2):
@@ -135,12 +165,10 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
         return rotate_layer(state, move.axis, move.layer_index, move.clockwise)
 
     if isinstance(move, StepMove):
-        here = state.player_position
-        target = neighbor_coordinate(here, move.direction)
-        if target not in get_connections(state, here):
-            raise InvalidMoveError(f"No open door toward {move.direction.value} from {here}")
-        if state.rooms[coord_to_key(target)].locked:
-            raise InvalidMoveError(f"Room {target} is locked")
+        blocked = _blocked_reason(state, move.direction)
+        if blocked is not None:
+            raise InvalidMoveError(blocked)
+        target = neighbor_coordinate(state.player_position, move.direction)
         events.append(f"Player moved to {target}")
         return state.model_copy(update={"player_position": target})
 
@@ -149,8 +177,7 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
         return state
 
     if isinstance(move, InteractMove):
-        room = state.rooms[coord_to_key(state.player_position)]
-        if room.room_type == RoomType.OBJECTIVE and not state.has_objective:
+        if can_interact(state):
             events.append("Picked up the objective item")
             return state.model_copy(update={"has_objective": True})
         raise InvalidMoveError("Nothing to interact with here")

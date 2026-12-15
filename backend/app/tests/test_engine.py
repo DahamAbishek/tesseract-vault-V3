@@ -4,7 +4,7 @@ actions, win/loss, guard patrols (including route repair) and detection.
 """
 import pytest
 
-from app.core.engine import GameOverError, InvalidMoveError, apply_move, visible_cells
+from app.core.engine import GameOverError, InvalidMoveError, apply_move, can_interact, legal_steps, visible_cells
 from app.core.models import (
     Axis,
     DetectionState,
@@ -84,6 +84,24 @@ def test_interact_twice_on_the_objective_is_rejected():
     state = make_state(rooms, player=(1, 1, 1), has_objective=True)
     with pytest.raises(InvalidMoveError):
         apply_move(state, InteractMove())
+
+
+def test_legal_steps_lists_open_unlocked_doors_only():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    corridor(rooms, (0, 0, 0), (0, 0, 1))
+    set_type(rooms, (0, 0, 1), RoomType.LOCKED, locked=True)
+    assert legal_steps(make_state(rooms)) == [Direction.POS_X]
+
+
+def test_nothing_is_offered_once_the_game_is_over():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    set_type(rooms, (0, 0, 0), RoomType.OBJECTIVE)
+    assert can_interact(make_state(rooms))
+    over = make_state(rooms, status=GameStatus.LOST)
+    assert legal_steps(over) == []
+    assert not can_interact(over)
 
 
 # --- win / loss ------------------------------------------------------------------------

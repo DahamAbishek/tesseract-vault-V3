@@ -7,7 +7,7 @@
  */
 import { Euler, Quaternion, Vector3 } from 'three'
 import type { Vector3Tuple } from 'three'
-import type { Coordinate, DetectionState, Direction, RoomType } from '../state/useVaultStore'
+import type { Axis, Coordinate, DetectionState, Direction, RoomType } from '../state/types'
 
 // ---------------------------------------------------------------------------
 // Grid layout
@@ -125,4 +125,18 @@ export const STATE_COLOR: Record<DetectionState, string> = {
   unaware: '#7f9cc4',
   suspicious: '#ffb020',
   alerted: '#ff3b30',
+}
+
+const AXIS_INDEX: Record<Axis, number> = { x: 0, y: 1, z: 2 }
+
+/** The 9 cells making up one layer, for outlining it. Where they end up after a turn is the backend's job. */
+export function layerCells(axis: Axis, index: number): Coordinate[] {
+  const cells: Coordinate[] = []
+  for (let x = 0; x < 3; x++)
+    for (let y = 0; y < 3; y++)
+      for (let z = 0; z < 3; z++) {
+        const cell: Coordinate = [x, y, z]
+        if (cell[AXIS_INDEX[axis]] === index) cells.push(cell)
+      }
+  return cells
 }

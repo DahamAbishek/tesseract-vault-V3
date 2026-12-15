@@ -1,5 +1,5 @@
 import { Billboard } from '@react-three/drei'
-import type { DetectionState, Guard } from '../state/useVaultStore'
+import type { DetectionState, Guard } from '../state/types'
 import { BODY_CENTER_Y, BODY_HEIGHT, BODY_LENGTH, BODY_RADIUS, OccupantFrame } from './OccupantFrame'
 import { RimShell } from './RimShell'
 import { PALETTE, STATE_COLOR } from './vaultLayout'

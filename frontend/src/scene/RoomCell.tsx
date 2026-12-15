@@ -1,5 +1,5 @@
 import type { Vector3Tuple } from 'three'
-import type { Direction, Room } from '../state/useVaultStore'
+import type { Direction, Room } from '../state/types'
 import { RoomFace } from './RoomFace'
 import { ROOM_LIGHT } from './vaultLayout'
 

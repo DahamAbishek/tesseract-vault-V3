@@ -10,7 +10,33 @@ mutates game state directly (see `../docs/TESSERACT_VAULT_GDD.md`, section 6).
 
 ## Run (dev server with HMR)
 
+The game needs the backend running too (see `../backend/README.md`). In a
+second terminal:
+
     npm run dev
+
+Then open http://localhost:5173. The API address defaults to
+`http://127.0.0.1:8000`; set `VITE_API_URL` to change it.
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Step along the screen diagonals | `W` up-right, `D` down-right, `S` down-left, `A` up-left |
+| Climb up / down | `R` / `F` |
+| Pick a layer (outlines it, free) | `1`-`9`, `Esc` to clear |
+| Turn the picked layer | `Q` counter-clockwise, `E` clockwise |
+| Wait a turn | `Space` |
+| Grab the item | `G` |
+
+Arrows and turn directions follow what you see, even after orbiting the camera.
+
+## Structure
+
+- `src/api/`: HTTP client for the backend.
+- `src/state/`: types mirroring the backend, and the store holding its latest answer.
+- `src/scene/`: the 3D vault.
+- `src/ui/`: HUD, keyboard and camera-relative controls.
 
 ## GPU note
 

@@ -1,0 +1,114 @@
+/* HUD palette follows the scene (GDD sec 3): neutral grays everywhere, with
+   saturated color reserved for guard state. */
+.hud {
+  --panel: rgb(20 22 27 / 0.86);
+  --line: #3a3e46;
+  --text: #e6e7ea;
+  --muted: #a3a7ad;
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template: auto 1fr auto / auto 1fr auto;
+  padding: 16px;
+  color: var(--text);
+  font: 14px/1.4 system-ui, 'Segoe UI', sans-serif;
+  pointer-events: none;
+}
+
+.hud :is(h1, h2, p, ul, ol, pre) { margin: 0; padding: 0; }
+.hud h1 { font-size: 18px; font-weight: 600; }
+
+.panel {
+  width: 208px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+.status-panel { grid-area: 1 / 1; align-self: start; }
+.log-panel { grid-area: 1 / 3; align-self: start; }
+.move-panel { grid-area: 3 / 1; align-self: end; }
+.rotate-panel { grid-area: 3 / 3; align-self: end; }
+.hud .panel h2 { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+
+.goal { color: var(--muted); }
+.status-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.layer-grid { display: grid; grid-template-columns: 16px repeat(3, 1fr); gap: 6px; align-items: center; }
+.axis-name { color: var(--muted); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.hud .hint { margin-top: 8px; color: var(--muted); font-size: 12px; }
+
+.control, .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: #2a2d34;
+  border: 1px solid #4a4f59;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+:is(.control, .primary):hover:not(:disabled) { background: #393d46; }
+:is(.control, .primary):active:not(:disabled) { background: #454a55; }
+:is(.control, .primary):focus-visible { outline: 2px solid #eef1f5; outline-offset: 2px; }
+:is(.control, .primary):disabled { color: #6d727b; background: transparent; border-color: #2d3037; cursor: default; }
+.control[aria-pressed='true']:not(:disabled) { color: #14161b; background: #eef1f5; border-color: #eef1f5; }
+.glyph { font-size: 18px; line-height: 1; }
+kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
+.control:disabled kbd { color: inherit; }
+
+.legend, .log { list-style: none; }
+.legend { color: var(--muted); }
+.symbol { display: inline-block; width: 18px; color: var(--text); font-weight: 700; text-align: center; }
+/* Same accents as STATE_COLOR in scene/vaultLayout.ts. */
+.unaware { color: #7f9cc4; }
+.suspicious { color: #ffb020; }
+.alerted { color: #ff3b30; }
+.hud .log { min-height: 60px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.log li + li { color: var(--muted); }
+
+.overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  transform: translate(-50%, -50%);
+  background: #14161b;
+  border: 1px solid #4a4f59;
+  border-radius: 6px;
+  text-align: center;
+  pointer-events: auto;
+}
+.overlay h2 { margin-bottom: 6px; font-size: 22px; font-weight: 600; }
+.overlay pre { margin-top: 12px; padding: 8px; overflow-x: auto; background: #0b0d12; border-radius: 4px; font-size: 12px; text-align: left; }
+.primary { margin-top: 16px; padding: 8px 18px; }
+
+/* Label pinned to the exit in 3D space (scene/ExitMarker.tsx). */
+.exit-label {
+  padding: 1px 6px;
+  color: #14161b;
+  background: #eef1f5;
+  border-radius: 3px;
+  font: 600 12px/1.4 system-ui, 'Segoe UI', sans-serif;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Narrow or short windows: shrink the panels rather than cover the vault. */
+@media (max-width: 760px), (max-height: 560px) {
+  .hud { padding: 8px; font-size: 12px; }
+  .panel { width: 156px; padding: 8px; }
+  .legend, .hud .hint { display: none; }
+  .hud .log { margin-top: 0; padding-top: 0; border-top: 0; }
+  .control { min-height: 30px; padding: 2px 6px; }
+}
