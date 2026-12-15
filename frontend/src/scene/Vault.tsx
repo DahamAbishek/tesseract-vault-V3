@@ -1,12 +1,15 @@
 import { useMemo } from 'react'
+import type { ReactNode } from 'react'
 import { coordToKey, keyToCoord } from '../state/types'
 import type { Coordinate, DetectionState, Direction, VaultState } from '../state/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { Boy } from './characters/Boy'
+import { GoldStack, Sparkling } from './characters/Gold'
+import { Key } from './characters/Key'
 import type { Pose } from './characters/Person'
 import { PoliceOfficer } from './characters/PoliceOfficer'
 import { ExitMarker } from './ExitMarker'
-import { FloatingGold } from './FloatingGold'
+import { FloatingItem } from './FloatingItem'
 import { FloorLabels } from './FloorLabels'
 import { FloorMark } from './FloorMark'
 import { Passage } from './Passage'
@@ -72,8 +75,9 @@ export function Vault() {
 
   const next = tween?.target ?? vault
   const rooms = Object.entries(vault.rooms)
-  const objective = rooms.find(([, room]) => room.room_type === 'objective')
-  const objectiveCell = objective && keyToCoord(objective[0])
+  const goldRoom = vault.has_objective ? undefined : rooms.find(([, room]) => room.room_type === 'objective')
+  const keyRoom = rooms.find(([, room]) => room.has_key)
+  const padlockColor = keyRoom ? PALETTE.key : PALETTE.padlock
   const motion = { tween, progress }
 
   const isRiding = (cell: Coordinate) =>
@@ -102,6 +106,22 @@ export function Vault() {
   else if (tween?.kind === 'step') playerPose = 'walk'
   else if (isRiding(vault.player_position)) playerPose = 'ride'
 
+  const item = (key: string, taken: boolean, model: ReactNode) => {
+    const cell = keyToCoord(key)
+    return (
+      <TurnMotion {...motion} cell={cell}>
+        <FloatingItem
+          position={cell}
+          playerHere={sameCell(cell, vault.player_position)}
+          grabbed={tween?.kind === 'grab' && taken}
+          progress={progress}
+        >
+          {model}
+        </FloatingItem>
+      </TurnMotion>
+    )
+  }
+
   return (
     <group>
       {rooms.map(([key, room]) => {
@@ -112,6 +132,7 @@ export function Vault() {
               room={room}
               position={coordToWorld(cell)}
               openFaces={openFaces.get(key) ?? NO_FACES}
+              padlock={room.locked && !vault.has_key ? padlockColor : null}
               ghost={isGhost(cell)}
             />
           </TurnMotion>
@@ -154,16 +175,8 @@ export function Vault() {
 
       <ExitMarker position={vault.exit_position} face={vault.exit_face} />
 
-      {objectiveCell && !vault.has_objective && (
-        <TurnMotion {...motion} cell={objectiveCell}>
-          <FloatingGold
-            position={objectiveCell}
-            playerHere={sameCell(objectiveCell, vault.player_position)}
-            grabbed={tween?.kind === 'grab'}
-            progress={progress}
-          />
-        </TurnMotion>
-      )}
+      {goldRoom && item(goldRoom[0], next.has_objective, <Sparkling><GoldStack /></Sparkling>)}
+      {keyRoom && item(keyRoom[0], next.has_key, <Sparkling sway><Key /></Sparkling>)}
 
       <TurnMotion
         {...motion}
@@ -182,7 +195,7 @@ export function Vault() {
           icon={<PlayerIcon color={playerAccent} />}
           carrying={vault.has_objective}
         >
-          <Boy pose={playerPose} progress={progress} hasGold={vault.has_objective} />
+          <Boy pose={playerPose} progress={progress} hasGold={vault.has_objective} hasKey={vault.has_key} />
         </Standing>
       </TurnMotion>
 

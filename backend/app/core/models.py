@@ -53,7 +53,10 @@ class Room(BaseModel):
 
     room_type: RoomType = RoomType.EMPTY
     faces: dict[Direction, FaceType]
+    # The player can't enter without the key. Guards carry their own.
     locked: bool = False
+    # The key is lying here. Like everything in a room, it moves when the room does.
+    has_key: bool = False
 
     @field_validator("faces")
     @classmethod
@@ -121,6 +124,8 @@ class VaultState(BaseModel):
     exit_face: Direction = Direction.NEG_X
     # Whether the player has picked up the objective item.
     has_objective: bool = False
+    # Whether the player has picked up the key, which opens every locked room.
+    has_key: bool = False
     status: GameStatus = GameStatus.IN_PROGRESS
 
     @model_validator(mode="after")

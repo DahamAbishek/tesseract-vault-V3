@@ -76,6 +76,7 @@ kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
 .suspicious { color: #ff8a1f; }
 .alerted { color: #ff3b30; }
 .gold { color: #ffc22e; }
+.key { color: #c58bff; }
 .swatch {
   display: inline-block;
   box-sizing: border-box;

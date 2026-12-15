@@ -1,5 +1,13 @@
+import type { VaultState } from '../state/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { ControlButton } from './ControlButton'
+
+function goal(vault: VaultState): string {
+  if (vault.has_objective) return 'You have the gold. Get back to the exit.'
+  if (vault.has_key) return 'You have the key. Now get the gold from the locked room.'
+  if (Object.values(vault.rooms).some((room) => room.has_key)) return 'The gold is locked away. Find the key first.'
+  return 'Find the gold, then get back to the exit.'
+}
 
 export function StatusPanel() {
   const { vault, level, restart, setPickerOpen, floorOnly, toggleFloorOnly } = useVaultStore()
@@ -11,7 +19,7 @@ export function StatusPanel() {
       <h1>{level?.name}</h1>
       {vault.status === 'in_progress' && (
         <p className="goal">
-          {vault.has_objective ? 'You have the gold. Get back to the exit.' : 'Find the gold, then get back to the exit.'}
+          {goal(vault)}
         </p>
       )}
       {vault.status === 'in_progress' && (

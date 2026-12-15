@@ -46,17 +46,17 @@ export function StateIcon({ state, color }: { state: DetectionState; color: stri
   }
 }
 
-/** Marks a room nobody can enter. */
-export function PadlockIcon() {
+/** Marks a room the player can't enter. */
+export function PadlockIcon({ color }: { color: string }) {
   return (
     <group>
       <mesh renderOrder={2} position={[0, -0.05, 0]}>
         <planeGeometry args={[0.24, 0.18]} />
-        <IconMaterial color="#c9cdd6" />
+        <IconMaterial color={color} />
       </mesh>
       <mesh renderOrder={2} position={[0, 0.04, 0]}>
         <ringGeometry args={[0.055, 0.085, 24, 1, 0, Math.PI]} />
-        <IconMaterial color="#c9cdd6" />
+        <IconMaterial color={color} />
       </mesh>
       <mesh renderOrder={2} position={[0, -0.05, 0.001]}>
         <circleGeometry args={[0.03, 16]} />

@@ -88,6 +88,32 @@ def test_interact_with_nothing_here_is_rejected():
         apply_move(make_state(), InteractMove())
 
 
+def test_key_opens_a_locked_room():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    set_type(rooms, (0, 0, 0), RoomType.EMPTY, has_key=True)
+    set_type(rooms, (1, 0, 0), RoomType.OBJECTIVE, locked=True)
+    state = make_state(rooms, exit_position=(2, 2, 2), exit_face=Direction.POS_X)
+    assert legal_steps(state) == []
+
+    result = apply_move(state, InteractMove())
+    assert result.events[0] == "Picked up the key"
+    assert result.state.has_key and not result.state.has_objective
+    assert not can_interact(result.state)
+    assert legal_steps(result.state) == [Direction.POS_X]
+
+    inside = apply_move(result.state, StepMove(direction=Direction.POS_X)).state
+    assert apply_move(inside, InteractMove()).state.has_objective
+
+
+def test_key_moves_with_its_room():
+    rooms = walled_rooms()
+    set_type(rooms, (2, 2, 2), RoomType.EMPTY, has_key=True)
+    state = make_state(rooms)
+    turned = apply_move(state, RotateMove(axis=Axis.X, layer_index=2, clockwise=True)).state
+    assert [key for key, room in turned.rooms.items() if room.has_key] == ["2,0,2"]
+
+
 def test_interact_twice_on_the_objective_is_rejected():
     rooms = walled_rooms()
     set_type(rooms, (1, 1, 1), RoomType.OBJECTIVE)

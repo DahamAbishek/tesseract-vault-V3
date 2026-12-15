@@ -26,7 +26,7 @@ export function MovePanel({ controls }: { controls: Controls }) {
         <ControlButton label="Wait a turn" hotkey="Space" onPress={controls.wait}>
           Wait
         </ControlButton>
-        <ControlButton label="Grab the gold" hotkey="G" onPress={controls.grab}>
+        <ControlButton label="Grab what's here" hotkey="G" onPress={controls.grab}>
           Grab
         </ControlButton>
       </div>

@@ -29,7 +29,10 @@ export interface Room {
   room_type: RoomType
   /** All 6 keys are required (enforced by the backend validator). */
   faces: Record<Direction, FaceType>
+  /** Needs the key to enter. */
   locked: boolean
+  /** The key is lying in this room. */
+  has_key: boolean
 }
 
 /** Python: DetectionState. Alerted is the loss condition (GDD sec 7). */
@@ -61,6 +64,8 @@ export interface VaultState {
   exit_position: Coordinate
   exit_face: Direction
   has_objective: boolean
+  /** The player has the key, which opens every locked room. */
+  has_key: boolean
   status: GameStatus
 }
 

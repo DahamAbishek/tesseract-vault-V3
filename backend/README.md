@@ -43,7 +43,7 @@ An illegal move returns 400 and uses no turn. A move after the game ends returns
 
 ## Turn rules (core/engine.py)
 
-1. The player acts (step through an aligned door, rotate a layer, wait, or pick up the objective).
+1. The player acts (step through an aligned door, rotate a layer, wait, or pick up the key or the gold). Locked rooms need the key. One key opens them all, and guards don't need it.
 2. Walking into a guard's room is an instant loss.
 3. Standing on the exit while carrying the objective wins, before guards act.
 4. Each guard takes one patrol step (pathing back to its route if a rotation carried it off), then looks: its own room plus the room through an aligned door it's facing. Seen = one level up (Unaware → Suspicious → Alerted); out of sight, Suspicious cools to Unaware.

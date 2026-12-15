@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { coordToKey } from '../state/types'
 import type { Direction } from '../state/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { layerNumber } from './layers'
@@ -32,6 +33,10 @@ export function useControls() {
       return () => void play(move, summary)
     }
 
+    // The key and the gold are never in the same room.
+    const findsKey = vault?.rooms[coordToKey(vault.player_position)].has_key
+    const grabbed = findsKey ? 'You found the key.' : 'You grabbed the gold.'
+
     return {
       active,
       step,
@@ -39,7 +44,7 @@ export function useControls() {
       wait: active ? () => void play({ action: 'wait' }, 'You waited.') : null,
       grab:
         active && canInteract
-          ? () => void play({ action: 'interact' }, 'You grabbed the gold.')
+          ? () => void play({ action: 'interact' }, grabbed)
           : null,
     }
   }, [vault, connection, pickerOpen, legalSteps, canInteract, selectedLayer, play, quarter, positiveSide])

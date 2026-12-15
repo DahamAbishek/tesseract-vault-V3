@@ -11,6 +11,8 @@ import { ROOM_PITCH } from './vaultLayout'
 
 /** How visible a room is while the view is limited to another floor. */
 const GHOST = 0.1
+/** High in the room, to clear whatever is locked inside. */
+const PADLOCK_Y = 0.3
 
 interface RoomCellProps {
   room: Room
@@ -18,12 +20,14 @@ interface RoomCellProps {
   position: Vector3Tuple
   /** Faces whose door leads into the next room right now. */
   openFaces: ReadonlySet<Direction>
+  /** Color of the padlock on it, or null if the player can go in. */
+  padlock: string | null
   /** Faded out, because the view is limited to another floor. */
   ghost: boolean
 }
 
 /** One room-cell: its 6 faces, plus a padlock if it can't be entered. */
-export function RoomCell({ room, position, openFaces, ghost }: RoomCellProps) {
+export function RoomCell({ room, position, openFaces, padlock, ghost }: RoomCellProps) {
   const faces = useRef<Group>(null)
   const material = useMemo(() => createRoomMaterial(ROOM_PITCH), [])
   useEffect(() => () => material.dispose(), [material])
@@ -49,9 +53,9 @@ export function RoomCell({ room, position, openFaces, ghost }: RoomCellProps) {
           />
         ))}
       </group>
-      {room.locked && !ghost && (
-        <Billboard>
-          <PadlockIcon />
+      {padlock && !ghost && (
+        <Billboard position={[0, PADLOCK_Y, 0]}>
+          <PadlockIcon color={padlock} />
         </Billboard>
       )}
     </group>

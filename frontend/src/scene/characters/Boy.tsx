@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { BoxGeometry, ConeGeometry, SphereGeometry, TorusGeometry } from 'three'
 import type { Vector3Tuple } from 'three'
 import { GoldBar } from './Gold'
+import { Key } from './Key'
 import { Person } from './Person'
 import type { Pose } from './Person'
 import { buildPerson } from './personModel'
@@ -41,12 +42,19 @@ interface BoyProps {
   pose: Pose
   progress: RefObject<number>
   hasGold: boolean
+  hasKey: boolean
 }
 
-/** The player: a boy in a teal hoodie with a backpack. He carries the gold overhead. */
-export function Boy({ pose, progress, hasGold }: BoyProps) {
+/** The player: a boy in a teal hoodie with a backpack. He carries the key in his hand and the gold overhead. */
+export function Boy({ pose, progress, hasGold, hasKey }: BoyProps) {
+  const key = hasKey && !hasGold && (
+    <group rotation={[Math.PI / 2, 0, 0]} scale={0.55}>
+      <Key />
+    </group>
+  )
+
   return (
-    <Person model={BOY} pose={pose} progress={progress} carrying={hasGold}>
+    <Person model={BOY} pose={pose} progress={progress} carrying={hasGold} inHand={key}>
       {hasGold && (
         <group position={[0, 0.645, 0.01]} rotation={[0, Math.PI / 2, 0]}>
           <GoldBar />

@@ -145,7 +145,7 @@ def _blocked_reason(state: VaultState, direction: Direction) -> str | None:
     target = neighbor_coordinate(here, direction)
     if target not in get_connections(state, here):
         return f"No open door toward {direction.value} from {here}"
-    if state.rooms[coord_to_key(target)].locked:
+    if state.rooms[coord_to_key(target)].locked and not state.has_key:
         return f"Room {target} is locked"
     return None
 
@@ -163,9 +163,10 @@ def legal_steps(state: VaultState) -> list[Direction]:
 
 def can_interact(state: VaultState) -> bool:
     """Whether Interact would do something in the player's current room."""
-    if state.status != GameStatus.IN_PROGRESS or state.has_objective:
+    if state.status != GameStatus.IN_PROGRESS:
         return False
-    return state.rooms[coord_to_key(state.player_position)].room_type == RoomType.OBJECTIVE
+    room = state.rooms[coord_to_key(state.player_position)]
+    return room.has_key or (room.room_type == RoomType.OBJECTIVE and not state.has_objective)
 
 
 def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> VaultState:
@@ -195,10 +196,16 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
         return state
 
     if isinstance(move, InteractMove):
-        if can_interact(state):
-            events.append("Picked up the gold")
-            return state.model_copy(update={"has_objective": True})
-        raise InvalidMoveError("Nothing to interact with here")
+        if not can_interact(state):
+            raise InvalidMoveError("Nothing to interact with here")
+        here = coord_to_key(state.player_position)
+        room = state.rooms[here]
+        if room.has_key:
+            events.append("Picked up the key")
+            rooms = {**state.rooms, here: room.model_copy(update={"has_key": False})}
+            return state.model_copy(update={"rooms": rooms, "has_key": True})
+        events.append("Picked up the gold")
+        return state.model_copy(update={"has_objective": True})
 
     raise InvalidMoveError(f"Unknown move: {move!r}")  # pragma: no cover
 

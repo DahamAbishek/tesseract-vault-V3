@@ -39,9 +39,10 @@ def corridor(rooms: dict[str, Room], *cells: Coordinate) -> None:
         connect(rooms, a, b)
 
 
-def set_type(rooms: dict[str, Room], coord: Coordinate, room_type: RoomType, locked: bool = False) -> None:
+def set_type(rooms: dict[str, Room], coord: Coordinate, room_type: RoomType, locked: bool = False,
+             has_key: bool = False) -> None:
     key = coord_to_key(coord)
-    rooms[key] = rooms[key].model_copy(update={"room_type": room_type, "locked": locked})
+    rooms[key] = rooms[key].model_copy(update={"room_type": room_type, "locked": locked, "has_key": has_key})
 
 
 def guard(guard_id: str = "g", position: Coordinate = (2, 2, 2), facing: Direction = Direction.NEG_X,

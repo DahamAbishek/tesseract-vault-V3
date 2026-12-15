@@ -92,6 +92,10 @@ export const PALETTE = {
   floorHigh: '#d8c6a3',
   /** Door frames: pale, so doors read against walls. */
   doorFrame: '#f2e4c4',
+  /** The key, and the padlocks it opens. */
+  key: '#c58bff',
+  /** Padlocks in a level that has no key. */
+  padlock: '#c9cdd6',
   /** Closes a doorway that leads nowhere. */
   shutter: '#2a2422',
   /** An open passage between two rooms. */

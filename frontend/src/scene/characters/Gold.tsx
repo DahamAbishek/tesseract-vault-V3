@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import type { ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import { ExtrudeGeometry, Shape, ShapeGeometry, Vector2 } from 'three'
@@ -38,8 +39,17 @@ export function GoldBar() {
   return <Model geometry={ONE_BAR} rim={RIM} />
 }
 
-/** A small stack of gold bars that turns slowly and sparkles. Base at the origin. */
-export function GoldStack() {
+/** A small stack of gold bars. Base at the origin. */
+export const GoldStack = () => <Model geometry={STACK} rim={RIM} />
+
+interface SparklingProps {
+  /** Rock from side to side, always facing the default camera, instead of turning all the way round. For flat things. */
+  sway?: boolean
+  children: ReactNode
+}
+
+/** Turns its children slowly and adds twinkles, so things to collect stand out. */
+export function Sparkling({ sway = false, children }: SparklingProps) {
   const spinner = useRef<Group>(null)
   const twinkles = useRef<(Group | null)[]>([])
 
@@ -47,7 +57,7 @@ export function GoldStack() {
     if (prefersReducedMotion()) return
     const time = clock.elapsedTime
     if (spinner.current) {
-      spinner.current.rotation.y = time * 0.9
+      spinner.current.rotation.y = sway ? Math.PI / 4 + Math.sin(time * 1.5) * 0.6 : time * 0.9
       spinner.current.position.y = Math.sin(time * 2) * 0.015
     }
     twinkles.current.forEach((twinkle, i) => {
@@ -57,8 +67,8 @@ export function GoldStack() {
   })
 
   return (
-    <group ref={spinner}>
-      <Model geometry={STACK} rim={RIM} />
+    <group ref={spinner} rotation-y={sway ? Math.PI / 4 : 0}>
+      {children}
       {TWINKLES.map((position, i) => (
         <Billboard key={i} position={position}>
           <group ref={(node) => { twinkles.current[i] = node }} scale={0.04}>

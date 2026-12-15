@@ -102,6 +102,37 @@ def test_level_03_known_solution_wins():
     assert state.status == GameStatus.WON
 
 
+def test_level_04_known_solution_wins():
+    """The 14-turn solution the layout was chosen for: the key first, then the gold."""
+    state = LEVELS["level-04"].build()
+    solution = [
+        StepMove(direction=Direction.NEG_Y),
+        RotateMove(axis=Axis.Z, layer_index=2, clockwise=False),
+        RotateMove(axis=Axis.X, layer_index=0, clockwise=True),
+        StepMove(direction=Direction.NEG_X),
+        InteractMove(),
+        RotateMove(axis=Axis.Z, layer_index=1, clockwise=True),
+        RotateMove(axis=Axis.X, layer_index=1, clockwise=False),
+        StepMove(direction=Direction.POS_X),
+        StepMove(direction=Direction.NEG_Y),
+        StepMove(direction=Direction.NEG_Z),
+        InteractMove(),
+        StepMove(direction=Direction.POS_Z),
+        StepMove(direction=Direction.POS_Y),
+        StepMove(direction=Direction.NEG_X),
+    ]
+    for move in solution:
+        assert state.status == GameStatus.IN_PROGRESS
+        state = apply_move(state, move).state
+    assert state.status == GameStatus.WON
+
+
+def test_level_04_gold_room_is_locked_and_the_key_is_elsewhere():
+    rooms = LEVELS["level-04"].build().rooms
+    assert rooms["1,1,1"].locked and rooms["1,1,1"].room_type == RoomType.OBJECTIVE
+    assert [key for key, room in rooms.items() if room.has_key] == ["0,2,0"]
+
+
 def test_level_02_gold_can_never_be_turned_onto_the_exit():
     """It sits in the center room, which no layer turn moves."""
     state = LEVELS["level-02"].build()
@@ -117,7 +148,7 @@ def test_level_cannot_be_won_without_turning_a_layer(level_id):
     moves = [StepMove(direction=d) for d in Direction] + [WaitMove(), InteractMove()]
 
     def key(state):
-        return state.player_position, state.has_objective, tuple(
+        return state.player_position, state.has_objective, state.has_key, tuple(
             (g.position, g.facing, g.route_index, g.detection) for g in state.guards
         )
 

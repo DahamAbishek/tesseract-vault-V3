@@ -9,6 +9,7 @@ export function LogPanel() {
       <ul className="legend">
         <li><span className="symbol">▼</span> You</li>
         <li><span className="symbol gold">◆</span> Gold</li>
+        <li><span className="symbol key">⚷</span> Key, opens the padlock</li>
         <li><span className="symbol unaware">○</span> Guard, unaware</li>
         <li><span className="symbol suspicious">▲</span> Guard, suspicious</li>
         <li><span className="symbol alerted">!</span> Guard, alerted</li>
@@ -18,7 +19,7 @@ export function LogPanel() {
         <li><span className="swatch watched" /> Room a guard can see</li>
       </ul>
       <ol className="log" aria-live="polite">
-        {log.slice(0, 5).map((entry) => (
+        {log.slice(0, 3).map((entry) => (
           <li key={entry.id}>{entry.text}</li>
         ))}
       </ol>
