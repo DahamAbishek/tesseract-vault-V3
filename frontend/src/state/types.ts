@@ -81,13 +81,21 @@ export function keyToCoord(key: string): Coordinate {
 export type Axis = 'x' | 'y' | 'z'
 
 /**
- * Python: Move, tagged by `action`. For rotate, `clockwise` is the backend's
- * right-hand-rule sense about +axis. Seen from the +axis side that looks
- * COUNTER-clockwise: ui/viewOrientation.ts does the translation.
+ * Python: RotateMove. `clockwise` is the backend's right-hand-rule sense
+ * about +axis. Seen from the +axis side that looks COUNTER-clockwise:
+ * ui/viewOrientation.ts does the translation.
  */
+export interface RotateMove {
+  action: 'rotate'
+  axis: Axis
+  layer_index: number
+  clockwise: boolean
+}
+
+/** Python: Move, tagged by `action`. */
 export type Move =
   | { action: 'step'; direction: Direction }
-  | { action: 'rotate'; axis: Axis; layer_index: number; clockwise: boolean }
+  | RotateMove
   | { action: 'wait' }
   | { action: 'interact' }
 
@@ -104,6 +112,8 @@ export interface GameResponse {
   state: VaultState
   /** What happened this turn, in order. The first entry is the player's own action. */
   events: string[]
+  /** The vault after the player's action, before guards responded. Null unless replying to a move. */
+  after_action: VaultState | null
   /** Directions with an open, unlocked door right now, decided by the backend. */
   legal_steps: Direction[]
   can_interact: boolean

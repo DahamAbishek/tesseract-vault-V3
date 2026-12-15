@@ -5,6 +5,7 @@ actions, win/loss, guard patrols (including route repair) and detection.
 import pytest
 
 from app.core.engine import GameOverError, InvalidMoveError, apply_move, can_interact, legal_steps, visible_cells
+from app.core.matrix import rotate_layer
 from app.core.models import (
     Axis,
     DetectionState,
@@ -156,6 +157,20 @@ def test_guard_walks_its_route_back_and_forth():
         state = apply_move(state, WAIT).state
         positions.append(state.guards[0].position)
     assert positions == [(2, 2, 1), (2, 2, 2), (2, 2, 1), (2, 2, 0), (2, 2, 1)]
+
+
+def test_after_action_shows_the_rotation_before_guards_respond():
+    """The middle beat of a turn: guards have ridden the layer but not walked yet."""
+    rooms = walled_rooms()
+    corridor(rooms, (2, 2, 2), (2, 2, 1))
+    g = guard(position=(2, 2, 2), facing=Direction.NEG_Z, route=[(2, 2, 2), (2, 2, 1)])
+    start = make_state(rooms, guards=[g])
+    move = RotateMove(axis=Axis.X, layer_index=2, clockwise=True)
+
+    result = apply_move(start, move)
+    assert result.after_action == rotate_layer(start, Axis.X, 2, True)
+    assert result.after_action.turn_count == 0
+    assert result.state.turn_count == 1
 
 
 def test_guard_faces_the_way_it_walked():

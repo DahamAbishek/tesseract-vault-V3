@@ -35,7 +35,7 @@ Arrows and turn directions follow what you see, even after orbiting the camera.
 
 - `src/api/`: HTTP client for the backend.
 - `src/state/`: types mirroring the backend, and the store holding its latest answer.
-- `src/scene/`: the 3D vault.
+- `src/scene/`: the 3D vault. `TurnMotion.tsx` animates between the states the backend sends.
 - `src/ui/`: HUD, keyboard and camera-relative controls.
 
 ## GPU note

@@ -50,8 +50,12 @@ class GameOverError(InvalidMoveError):
 @dataclass
 class TurnResult:
     state: VaultState
+    # The vault right after the player's action, before any guard responded.
+    # A turn has two visible beats (player, then guards). Clients animate
+    # previous state -> after_action -> state instead of deriving the middle.
+    after_action: VaultState
     # Human-readable log of what happened this turn, in order. Handy for a
-    # UI message feed. Animation should diff states, not parse these.
+    # UI message feed. Animation should compare states, not parse these.
     events: list[str] = field(default_factory=list)
 
 
@@ -193,7 +197,7 @@ def apply_move(state: VaultState, move: Move) -> TurnResult:
         raise GameOverError(f"The game is over ({state.status.value})")
 
     events: list[str] = []
-    state = _apply_player_action(state, move, events)
+    state = after_action = _apply_player_action(state, move, events)
 
     # Walking into a guard's room is an instant alert, before guards move.
     for guard in state.guards:
@@ -203,11 +207,11 @@ def apply_move(state: VaultState, move: Move) -> TurnResult:
                 g.model_copy(update={"detection": DetectionState.ALERTED}) if g.guard_id == guard.guard_id else g
                 for g in state.guards
             ]
-            return _finish(state.model_copy(update={"guards": alerted, "status": GameStatus.LOST}), events)
+            return _finish(state.model_copy(update={"guards": alerted, "status": GameStatus.LOST}), after_action, events)
 
     if state.has_objective and state.player_position == state.exit_position:
         events.append("Escaped with the objective: you win")
-        return _finish(state.model_copy(update={"status": GameStatus.WON}), events)
+        return _finish(state.model_copy(update={"status": GameStatus.WON}), after_action, events)
 
     # Guards move first, then look. Each guard looks at the post-move world.
     moved = [_patrol_step(state, g) for g in state.guards]
@@ -225,8 +229,12 @@ def apply_move(state: VaultState, move: Move) -> TurnResult:
         events.append("A guard raised the alarm: you lose")
         state = state.model_copy(update={"status": GameStatus.LOST})
 
-    return _finish(state, events)
+    return _finish(state, after_action, events)
 
 
-def _finish(state: VaultState, events: list[str]) -> TurnResult:
-    return TurnResult(state=state.model_copy(update={"turn_count": state.turn_count + 1}), events=events)
+def _finish(state: VaultState, after_action: VaultState, events: list[str]) -> TurnResult:
+    return TurnResult(
+        state=state.model_copy(update={"turn_count": state.turn_count + 1}),
+        after_action=after_action,
+        events=events,
+    )

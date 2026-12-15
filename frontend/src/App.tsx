@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import { createTransparentSort } from './scene/transparentSort'
 import { Vault } from './scene/Vault'
 import { useVaultStore } from './state/useVaultStore'
 import { Hud } from './ui/Hud'
@@ -31,6 +32,7 @@ function App() {
       <Canvas
         camera={{ position: [5, 5, 5], fov: 45 }}
         gl={{ powerPreference: 'high-performance' }}
+        onCreated={({ gl, camera }) => gl.setTransparentSort(createTransparentSort(camera))}
       >
         <Vault />
         {/* target is already (0,0,0) by default -- explicit here so there's

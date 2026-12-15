@@ -37,6 +37,8 @@ Move bodies, tagged by `action`:
     {"action": "wait"}
     {"action": "interact"}
 
+The reply to a move also has `after_action`: the vault after the player's action but before the guards responded, so a client can animate the turn in two beats.
+
 An illegal move returns 400 and uses no turn. A move after the game ends returns 409.
 
 ## Turn rules (core/engine.py)

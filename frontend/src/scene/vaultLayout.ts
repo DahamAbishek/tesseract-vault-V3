@@ -129,14 +129,19 @@ export const STATE_COLOR: Record<DetectionState, string> = {
 
 const AXIS_INDEX: Record<Axis, number> = { x: 0, y: 1, z: 2 }
 
-/** The 9 cells making up one layer, for outlining it. Where they end up after a turn is the backend's job. */
+/** Whether a cell belongs to a layer, for drawing it. Where it ends up after a turn is the backend's job. */
+export function isInLayer(cell: Coordinate, axis: Axis, index: number): boolean {
+  return cell[AXIS_INDEX[axis]] === index
+}
+
+/** The 9 cells making up one layer. */
 export function layerCells(axis: Axis, index: number): Coordinate[] {
   const cells: Coordinate[] = []
   for (let x = 0; x < 3; x++)
     for (let y = 0; y < 3; y++)
       for (let z = 0; z < 3; z++) {
         const cell: Coordinate = [x, y, z]
-        if (cell[AXIS_INDEX[axis]] === index) cells.push(cell)
+        if (isInLayer(cell, axis, index)) cells.push(cell)
       }
   return cells
 }

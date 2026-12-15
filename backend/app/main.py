@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.core.engine import GameOverError, InvalidMoveError, apply_move, can_interact, legal_steps
+from app.core.engine import GameOverError, InvalidMoveError, TurnResult, apply_move, can_interact, legal_steps
 from app.core.models import Direction, Move, VaultState
 from app.levels import LEVELS
 from app.sessions import GameSession, SessionStore
@@ -53,18 +53,22 @@ class GameResponse(BaseModel):
     # What happened on the turn that produced this state (empty for a new
     # game or a plain GET).
     events: list[str] = []
+    # The vault after the player's action but before the guards responded, for
+    # animating the turn in two beats. Only set in the reply to a move.
+    after_action: VaultState | None = None
     # What the player can do from here, so clients can enable controls
     # without computing door connectivity themselves.
     legal_steps: list[Direction]
     can_interact: bool
 
 
-def _response(session: GameSession, events: list[str] | None = None) -> GameResponse:
+def _response(session: GameSession, turn: TurnResult | None = None) -> GameResponse:
     return GameResponse(
         game_id=session.game_id,
         level_id=session.level_id,
         state=session.state,
-        events=events or [],
+        events=turn.events if turn else [],
+        after_action=turn.after_action if turn else None,
         legal_steps=legal_steps(session.state),
         can_interact=can_interact(session.state),
     )
@@ -123,7 +127,7 @@ async def play_move(game_id: str, move: Move) -> GameResponse:
     except InvalidMoveError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     sessions.record(session, result.state)
-    return _response(session, result.events)
+    return _response(session, result)
 
 
 @app.websocket("/ws/vault")

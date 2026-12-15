@@ -2,7 +2,7 @@ import { useVaultStore } from '../state/useVaultStore'
 import { ControlButton } from './ControlButton'
 
 export function StatusPanel() {
-  const { vault, level, busy, restart } = useVaultStore()
+  const { vault, level, restart } = useVaultStore()
   if (!vault) return null
 
   return (
@@ -15,7 +15,7 @@ export function StatusPanel() {
       )}
       <div className="status-row">
         <span>Turn {vault.turn_count}</span>
-        <ControlButton label="Restart level" onPress={busy ? null : () => void restart()}>
+        <ControlButton label="Restart level" onPress={() => void restart()}>
           Restart
         </ControlButton>
       </div>

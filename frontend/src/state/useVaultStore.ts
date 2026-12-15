@@ -6,14 +6,24 @@
  * server's answer. Nothing in this file works out an outcome itself.
  */
 import { create } from 'zustand'
+import { coordToKey } from './types'
 import { ApiError, createGame, fetchGame, listLevels, sendMove } from '../api/vaultApi'
-import type { Axis, Direction, GameResponse, LevelSummary, Move, VaultState } from './types'
+import type { Axis, Direction, GameResponse, LevelSummary, Move, RotateMove, VaultState } from './types'
 
 /** One of the 9 turnable layers (GDD sec 4). */
 export interface Layer {
   axis: Axis
   index: number
 }
+
+/**
+ * One beat of a turn being played back. While it runs, `vault` still holds
+ * the state it starts from; `target` is the state it ends on.
+ */
+export type Tween =
+  | { kind: 'rotate'; move: RotateMove; target: VaultState }
+  | { kind: 'step'; target: VaultState }
+  | { kind: 'guards'; target: VaultState }
 
 export interface LogEntry {
   id: number
@@ -25,12 +35,16 @@ export type Connection = 'loading' | 'ready' | 'offline'
 
 interface VaultStore {
   connection: Connection
-  /** A request is in flight. Further input is ignored until it settles. */
+  /** A request is in flight or a turn is still playing. Further moves are ignored until it settles. */
   busy: boolean
 
   gameId: string | null
   level: LevelSummary | null
+  /** The state on screen. During a turn's animation it lags behind the server's. */
   vault: VaultState | null
+  tween: Tween | null
+  /** Called by the scene once `tween` has been drawn to the end. */
+  finishTween: (tween: Tween) => void
   legalSteps: Direction[]
   canInteract: boolean
   /** Newest first. */
@@ -48,6 +62,8 @@ interface VaultStore {
 }
 
 const LOG_LIMIT = 30
+/** Finish a tween anyway if the scene doesn't, e.g. in a background tab that draws no frames. */
+const TWEEN_TIMEOUT_MS = 2000
 const START_NOTE = 'You slipped into the vault.'
 const GONE_NOTE = 'The server restarted and lost that game, so this is a new one.'
 
@@ -64,17 +80,55 @@ function fromResponse(game: GameResponse) {
     connection: 'ready' as const,
     gameId: game.game_id,
     vault: game.state,
+    tween: null,
     legalSteps: game.legal_steps,
     canInteract: game.can_interact,
   }
 }
 
+const wantsMotion = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Whether any guard walked or turned between two states. */
+function guardsMoved(before: VaultState, after: VaultState): boolean {
+  return after.guards.some((guard, i) => {
+    const old = before.guards[i]
+    return guard.facing !== old.facing || coordToKey(guard.position) !== coordToKey(old.position)
+  })
+}
+
 const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
 
 export const useVaultStore = create<VaultStore>()((set, get) => {
+  let onTweenDone = () => {}
+  /** The work in progress, so a restart can wait its turn. */
+  let running: Promise<void> = Promise.resolve()
+
+  /** Show `from` and play one beat on top of it. Resolves when it has finished. */
+  function playTween(from: VaultState, tween: Tween): Promise<void> {
+    return new Promise((resolve) => {
+      onTweenDone = resolve
+      set({ vault: from, tween })
+      setTimeout(() => get().finishTween(tween), TWEEN_TIMEOUT_MS)
+    })
+  }
+
+  /** Play a turn back in two beats: the player's action, then the guards' response. */
+  async function animateTurn(before: VaultState, move: Move, game: GameResponse) {
+    const middle = game.after_action
+    if (!middle || !wantsMotion()) return
+    if (move.action === 'rotate') await playTween(before, { kind: 'rotate', move, target: middle })
+    if (move.action === 'step') await playTween(before, { kind: 'step', target: middle })
+    if (guardsMoved(middle, game.state)) await playTween(middle, { kind: 'guards', target: game.state })
+  }
+
   /** Run one request at a time, and turn failures into something the HUD can show. */
-  async function exclusive(work: () => Promise<void>) {
-    if (get().busy) return
+  function exclusive(work: () => Promise<void>): Promise<void> {
+    if (get().busy) return running
+    running = run(work)
+    return running
+  }
+
+  async function run(work: () => Promise<void>) {
     set({ busy: true })
     try {
       await work()
@@ -100,6 +154,11 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     gameId: null,
     level: null,
     vault: null,
+    tween: null,
+    finishTween: (tween) => {
+      // Ignore a late call for a beat that has already been replaced.
+      if (get().tween === tween) onTweenDone()
+    },
     legalSteps: [],
     canInteract: false,
     log: [],
@@ -121,7 +180,10 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
         }
       }),
 
-    restart: () => exclusive(() => startFresh(START_NOTE)),
+    restart: async () => {
+      await running
+      await exclusive(() => startFresh(START_NOTE))
+    },
 
     play: (move, summary) =>
       exclusive(async () => {
@@ -129,6 +191,7 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
         if (gameId === null || vault?.status !== 'in_progress') return
         try {
           const game = await sendMove(gameId, move)
+          await animateTurn(vault, move, game)
           // events[0] describes the player's own action in grid coordinates;
           // `summary` says the same thing in the HUD's terms.
           set({ ...fromResponse(game), log: addToLog(get().log, [summary, ...game.events.slice(1)]) })

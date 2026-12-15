@@ -30,6 +30,7 @@ def test_new_game_returns_the_starting_state():
     assert len(game["state"]["rooms"]) == 27
     assert sorted(game["legal_steps"]) == ["+x", "+z"]
     assert game["can_interact"] is False
+    assert game["after_action"] is None  # no turn has been played
     assert client.get(f"/games/{game['game_id']}").json()["state"] == game["state"]
 
 
@@ -46,6 +47,7 @@ def test_legal_move_advances_the_game():
     assert body["state"]["player_position"] == [1, 0, 0]
     assert body["state"]["turn_count"] == 1
     assert body["events"]
+    assert body["after_action"]["player_position"] == [1, 0, 0]
 
 
 def test_illegal_move_is_400_and_consumes_no_turn():
