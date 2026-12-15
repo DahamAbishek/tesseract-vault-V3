@@ -7,9 +7,9 @@ import { PALETTE, STATE_COLOR } from './vaultLayout'
 interface GuardMarkerProps {
   guard: Guard
   /**
-   * Detection state to display. Purely presentational: no detection logic
-   * exists on the client. The value is supplied from outside (preview data
-   * for now, the backend later).
+   * Detection state to display (normally `guard.detection`, which the
+   * backend computes). Purely presentational: no detection logic exists on
+   * the client.
    */
   state?: DetectionState
 }

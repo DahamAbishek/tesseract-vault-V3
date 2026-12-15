@@ -15,7 +15,6 @@ import { coordToWorld } from './vaultLayout'
  */
 export function Vault() {
   const vault = useVaultStore((s) => s.vault)
-  const guardStates = useVaultStore((s) => s.guardStates)
   const highlightedCells = useVaultStore((s) => s.highlightedCells)
 
   return (
@@ -31,7 +30,7 @@ export function Vault() {
       <PlayerMarker position={vault.player_position} anchorFace={vault.player_anchor_face} />
 
       {vault.guards.map((guard) => (
-        <GuardMarker key={guard.guard_id} guard={guard} state={guardStates[guard.guard_id]} />
+        <GuardMarker key={guard.guard_id} guard={guard} state={guard.detection} />
       ))}
 
       <RotationHighlight cells={highlightedCells} />

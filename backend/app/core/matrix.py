@@ -108,7 +108,7 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
       - every room-cell whose coordinate sits in this layer, to its new position
       - each moved room's face data, reoriented onto its new directions
       - the player's position + anchor face, if they're standing in this layer
-      - each guard's position + anchor face, if they're standing in this layer
+      - each guard's position + anchor face + facing, if they're standing in this layer
 
     Everything outside the layer -- cells and occupants alike -- is untouched.
     """
@@ -141,8 +141,17 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
 
     new_guards = []
     for guard in state.guards:
+        if guard.position not in moved:
+            new_guards.append(guard)
+            continue
+        # A carried guard turns as a rigid body with its room: floor (anchor)
+        # AND line of sight (facing) both reorient.
         new_position, new_anchor = _carry(guard.position, guard.anchor_face)
-        new_guards.append(guard.model_copy(update={"position": new_position, "anchor_face": new_anchor}))
+        new_guards.append(guard.model_copy(update={
+            "position": new_position,
+            "anchor_face": new_anchor,
+            "facing": rotate_direction(guard.facing, axis, clockwise),
+        }))
 
     return state.model_copy(update={
         "rooms": new_rooms,
@@ -150,6 +159,20 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
         "player_anchor_face": new_player_anchor,
         "guards": new_guards,
     })
+
+
+def neighbor_coordinate(coord: Coordinate, direction: Direction) -> Coordinate:
+    """The cell one step from `coord` through face `direction`. May be off-grid."""
+    dx, dy, dz = _DIRECTION_VECTOR[direction]
+    return (coord[0] + dx, coord[1] + dy, coord[2] + dz)
+
+
+def direction_between(src: Coordinate, dst: Coordinate) -> Direction:
+    """Face of `src` that leads to the adjacent cell `dst`."""
+    delta = (dst[0] - src[0], dst[1] - src[1], dst[2] - src[2])
+    if delta not in _VECTOR_DIRECTION:
+        raise ValueError(f"{src} and {dst} are not face-adjacent")
+    return _VECTOR_DIRECTION[delta]
 
 
 def get_connections(state: VaultState, coord: Coordinate) -> list[Coordinate]:

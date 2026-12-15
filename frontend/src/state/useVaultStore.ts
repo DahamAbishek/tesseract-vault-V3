@@ -41,10 +41,22 @@ export interface Room {
   locked: boolean
 }
 
+/** Python: DetectionState. Alerted is the loss condition (GDD sec 7). */
+export type DetectionState = 'unaware' | 'suspicious' | 'alerted'
+
+/** Python: GameStatus. */
+export type GameStatus = 'in_progress' | 'won' | 'lost'
+
 export interface Guard {
   guard_id: string
   position: Coordinate
   anchor_face: Direction
+  /** Direction the guard is looking (graph-based vision, GDD sec 7). */
+  facing: Direction
+  /** Waypoints in world positions; fewer than 2 = stationary sentry. */
+  patrol_route: Coordinate[]
+  route_index: number
+  detection: DetectionState
 }
 
 export interface VaultState {
@@ -54,6 +66,11 @@ export interface VaultState {
   player_anchor_face: Direction
   guards: Guard[]
   turn_count: number
+  /** Entrance/Exit: fixed to the outer shell, never rotates (GDD sec 5). */
+  exit_position: Coordinate
+  exit_face: Direction
+  has_objective: boolean
+  status: GameStatus
 }
 
 /** Mirror of models.coord_to_key(). */
@@ -66,18 +83,6 @@ export function keyToCoord(key: string): Coordinate {
   const [x, y, z] = key.split(',').map(Number)
   return [x, y, z]
 }
-
-// ---------------------------------------------------------------------------
-// Frontend-only preview data
-// ---------------------------------------------------------------------------
-
-/**
- * Guard detection state (GDD sec 7). PREVIEW ONLY: the backend Guard model
- * has no state machine yet (it lands alongside pathfinding.py). Kept in a
- * separate map keyed by guard_id rather than bolted onto Guard, so the Guard
- * type stays an exact mirror of the backend. Replace once the server owns it.
- */
-export type DetectionState = 'unaware' | 'suspicious' | 'alerted'
 
 // ---------------------------------------------------------------------------
 // Sample state for local preview (no live backend connection yet)
@@ -93,10 +98,25 @@ function room(roomType: RoomType, doors: Direction[] = [], locked = false): Room
   return { room_type: roomType, faces, locked }
 }
 
+/** Authoring helper for a guard standing on the floor (-y). */
+function guard(
+  guard_id: string,
+  position: Coordinate,
+  facing: Direction,
+  patrol_route: Coordinate[],
+  detection: DetectionState,
+): Guard {
+  return { guard_id, position, anchor_face: '-y', facing, patrol_route, route_index: 0, detection }
+}
+
 /**
- * Hand-authored sample Vault. Outward-facing sides are walls throughout
- * (the backend would seal them regardless). Door layout is illustrative,
- * not a solvable level.
+ * Local copy of backend level 1 ("First Turn", backend/app/levels/
+ * level_01.py), for previewing the scene without a server. Outward-facing
+ * sides are walls throughout (the backend would seal them regardless).
+ *
+ * One difference: the guards' detection states are mixed so all three
+ * visual treatments are on screen. In the real level every guard starts
+ * unaware.
  */
 export const SAMPLE_VAULT_STATE: VaultState = {
   rooms: {
@@ -117,14 +137,14 @@ export const SAMPLE_VAULT_STATE: VaultState = {
     '0,1,1': room('empty', ['-z', '+x']),
     '1,1,1': room('empty', ['-x', '+x', '-z', '+z', '+y']),
     '2,1,1': room('guard_post', ['-x', '-y', '+z']),
-    '0,1,2': room('empty', ['+x', '+y']),
+    '0,1,2': room('empty', ['+x']),
     '1,1,2': room('empty', ['-x', '-z']),
     '2,1,2': room('empty', ['-z', '+y']),
     // --- y = 2 (top layer) ---
     '0,2,0': room('empty', ['-y', '+x']),
     '1,2,0': room('empty', ['-x', '+z']),
     '2,2,0': room('empty', ['-y', '+z']),
-    '0,2,1': room('empty', ['+z', '+x']),
+    '0,2,1': room('empty', ['+x']),
     '1,2,1': room('guard_post', ['-x', '-y', '-z', '+x']),
     '2,2,1': room('empty', ['-x', '-z', '+z']),
     '0,2,2': room('objective', ['-z', '-y']),
@@ -134,18 +154,15 @@ export const SAMPLE_VAULT_STATE: VaultState = {
   player_position: [0, 0, 0],
   player_anchor_face: '-y',
   guards: [
-    { guard_id: 'guard-a', position: [1, 0, 1], anchor_face: '-y' },
-    { guard_id: 'guard-b', position: [2, 1, 1], anchor_face: '-y' },
-    { guard_id: 'guard-c', position: [1, 2, 1], anchor_face: '-y' },
+    guard('guard-a', [1, 0, 1], '+z', [[1, 0, 1], [1, 0, 2]], 'unaware'),
+    guard('guard-b', [2, 1, 1], '+z', [[2, 1, 1], [2, 1, 2]], 'suspicious'),
+    guard('guard-c', [1, 2, 1], '-z', [[1, 2, 1], [1, 2, 0]], 'alerted'),
   ],
   turn_count: 0,
-}
-
-/** One guard per detection state, so all three visual treatments are on screen. */
-export const SAMPLE_GUARD_STATES: Record<string, DetectionState> = {
-  'guard-a': 'unaware',
-  'guard-b': 'suspicious',
-  'guard-c': 'alerted',
+  exit_position: [0, 0, 0],
+  exit_face: '-x',
+  has_objective: false,
+  status: 'in_progress',
 }
 
 /**
@@ -165,19 +182,15 @@ export const SAMPLE_HIGHLIGHTED_CELLS: Coordinate[] = [
 
 interface VaultStore {
   vault: VaultState
-  guardStates: Record<string, DetectionState>
   highlightedCells: Coordinate[]
   /** Replace the whole state wholesale -- e.g. with a server response. */
   setVault: (vault: VaultState) => void
-  setGuardStates: (states: Record<string, DetectionState>) => void
   setHighlightedCells: (cells: Coordinate[]) => void
 }
 
 export const useVaultStore = create<VaultStore>()((set) => ({
   vault: SAMPLE_VAULT_STATE,
-  guardStates: SAMPLE_GUARD_STATES,
   highlightedCells: SAMPLE_HIGHLIGHTED_CELLS,
   setVault: (vault) => set({ vault }),
-  setGuardStates: (guardStates) => set({ guardStates }),
   setHighlightedCells: (highlightedCells) => set({ highlightedCells }),
 }))

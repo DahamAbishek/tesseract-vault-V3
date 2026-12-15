@@ -17,7 +17,35 @@ If activation fails with a script-execution error, run once (per machine, not pe
 
     uvicorn app.main:app --reload
 
-Confirm it's up at http://127.0.0.1:8000/health
+Confirm it's up at http://127.0.0.1:8000/health. Interactive API docs: http://127.0.0.1:8000/docs
+
+## API
+
+The server owns all game state; clients only send moves. Games live in memory, so restarting the server clears them.
+
+| Route | What it does |
+| --- | --- |
+| `GET /levels` | List levels (`level_id`, `name`) |
+| `POST /games` `{"level_id": "level-01"}` | Start a game, returns `{game_id, level_id, state, events}` |
+| `GET /games/{game_id}` | Current state |
+| `POST /games/{game_id}/moves` | Play one turn, returns the new state and an `events` log |
+
+Move bodies, tagged by `action`:
+
+    {"action": "step", "direction": "+x"}
+    {"action": "rotate", "axis": "y", "layer_index": 2, "clockwise": false}
+    {"action": "wait"}
+    {"action": "interact"}
+
+An illegal move returns 400 and uses no turn. A move after the game ends returns 409.
+
+## Turn rules (core/engine.py)
+
+1. The player acts (step through an aligned door, rotate a layer, wait, or pick up the objective).
+2. Walking into a guard's room is an instant loss.
+3. Standing on the exit while carrying the objective wins, before guards act.
+4. Each guard takes one patrol step (pathing back to its route if a rotation carried it off), then looks: its own room plus the room through an aligned door it's facing. Seen = one level up (Unaware → Suspicious → Alerted); out of sight, Suspicious cools to Unaware.
+5. Any guard Alerted = loss.
 
 ## Test
 

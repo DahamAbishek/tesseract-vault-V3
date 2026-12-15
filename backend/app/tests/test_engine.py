@@ -1,0 +1,241 @@
+"""
+Test suite for core/engine.py -- one full turn of the game loop: player
+actions, win/loss, guard patrols (including route repair) and detection.
+"""
+import pytest
+
+from app.core.engine import GameOverError, InvalidMoveError, apply_move, visible_cells
+from app.core.models import (
+    Axis,
+    DetectionState,
+    Direction,
+    GameStatus,
+    InteractMove,
+    RoomType,
+    RotateMove,
+    StepMove,
+    WaitMove,
+)
+from app.tests.factories import corridor, guard, make_state, set_type, walled_rooms
+
+STEP_PX = StepMove(direction=Direction.POS_X)
+STEP_NX = StepMove(direction=Direction.NEG_X)
+WAIT = WaitMove()
+
+
+# --- player actions --------------------------------------------------------------
+
+def test_step_through_an_aligned_door_moves_the_player_and_counts_the_turn():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    result = apply_move(make_state(rooms), STEP_PX)
+    assert result.state.player_position == (1, 0, 0)
+    assert result.state.turn_count == 1
+
+
+def test_step_into_a_wall_is_rejected_and_leaves_state_untouched():
+    state = make_state()
+    with pytest.raises(InvalidMoveError):
+        apply_move(state, STEP_PX)
+    assert state.player_position == (0, 0, 0)
+    assert state.turn_count == 0
+
+
+def test_step_off_the_grid_is_rejected():
+    with pytest.raises(InvalidMoveError):
+        apply_move(make_state(), STEP_NX)
+
+
+def test_step_into_a_locked_room_is_rejected():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    set_type(rooms, (1, 0, 0), RoomType.LOCKED, locked=True)
+    with pytest.raises(InvalidMoveError, match="locked"):
+        apply_move(make_state(rooms), STEP_PX)
+
+
+def test_rotate_move_turns_the_layer():
+    rooms = walled_rooms()
+    result = apply_move(make_state(rooms, player=(2, 2, 2)), RotateMove(axis=Axis.X, layer_index=2, clockwise=True))
+    assert result.state.player_position == (2, 0, 2)  # same transform matrix.py tests prove
+
+
+def test_wait_only_advances_the_turn():
+    result = apply_move(make_state(), WAIT)
+    assert result.state.player_position == (0, 0, 0)
+    assert result.state.turn_count == 1
+
+
+def test_interact_picks_up_the_objective():
+    rooms = walled_rooms()
+    set_type(rooms, (1, 1, 1), RoomType.OBJECTIVE)
+    result = apply_move(make_state(rooms, player=(1, 1, 1)), InteractMove())
+    assert result.state.has_objective
+
+
+def test_interact_with_nothing_here_is_rejected():
+    with pytest.raises(InvalidMoveError):
+        apply_move(make_state(), InteractMove())
+
+
+def test_interact_twice_on_the_objective_is_rejected():
+    rooms = walled_rooms()
+    set_type(rooms, (1, 1, 1), RoomType.OBJECTIVE)
+    state = make_state(rooms, player=(1, 1, 1), has_objective=True)
+    with pytest.raises(InvalidMoveError):
+        apply_move(state, InteractMove())
+
+
+# --- win / loss ------------------------------------------------------------------------
+
+def test_reaching_the_exit_with_the_objective_wins():
+    rooms = walled_rooms()
+    corridor(rooms, (1, 0, 0), (0, 0, 0))
+    state = make_state(rooms, player=(1, 0, 0), has_objective=True)
+    assert apply_move(state, STEP_NX).state.status == GameStatus.WON
+
+
+def test_reaching_the_exit_without_the_objective_does_not_win():
+    rooms = walled_rooms()
+    corridor(rooms, (1, 0, 0), (0, 0, 0))
+    state = make_state(rooms, player=(1, 0, 0))
+    assert apply_move(state, STEP_NX).state.status == GameStatus.IN_PROGRESS
+
+
+def test_moves_after_the_game_ends_are_rejected():
+    with pytest.raises(GameOverError):
+        apply_move(make_state(status=GameStatus.WON), WAIT)
+
+
+def test_walking_into_a_guards_room_is_an_instant_loss():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    g = guard(position=(1, 0, 0), facing=Direction.POS_Z)  # looking away
+    result = apply_move(make_state(rooms, guards=[g]), STEP_PX)
+    assert result.state.status == GameStatus.LOST
+    assert result.state.guards[0].detection == DetectionState.ALERTED
+
+
+def test_win_is_checked_before_guards_act():
+    """Escaping on the same turn a guard would have spotted you still wins."""
+    rooms = walled_rooms()
+    corridor(rooms, (1, 0, 0), (0, 0, 0), (0, 0, 1))
+    g = guard(position=(0, 0, 1), facing=Direction.NEG_Z, route=[(0, 0, 1), (0, 0, 0)])
+    state = make_state(rooms, player=(1, 0, 0), guards=[g], has_objective=True)
+    assert apply_move(state, STEP_NX).state.status == GameStatus.WON
+
+
+# --- guard patrol ------------------------------------------------------------------------
+
+def test_guard_walks_its_route_back_and_forth():
+    rooms = walled_rooms()
+    corridor(rooms, (2, 2, 0), (2, 2, 1), (2, 2, 2))
+    g = guard(position=(2, 2, 0), facing=Direction.POS_Z, route=[(2, 2, 0), (2, 2, 2)])
+    state = make_state(rooms, guards=[g])
+
+    positions = []
+    for _ in range(5):
+        state = apply_move(state, WAIT).state
+        positions.append(state.guards[0].position)
+    assert positions == [(2, 2, 1), (2, 2, 2), (2, 2, 1), (2, 2, 0), (2, 2, 1)]
+
+
+def test_guard_faces_the_way_it_walked():
+    rooms = walled_rooms()
+    corridor(rooms, (2, 2, 0), (2, 2, 1))
+    g = guard(position=(2, 2, 0), facing=Direction.NEG_X, route=[(2, 2, 0), (2, 2, 1)])
+    moved = apply_move(make_state(rooms, guards=[g]), WAIT).state.guards[0]
+    assert moved.facing == Direction.POS_Z
+
+
+def test_stationary_guard_stays_put():
+    g = guard(position=(2, 2, 2), route=[(2, 2, 2)])
+    assert apply_move(make_state(guards=[g]), WAIT).state.guards[0].position == (2, 2, 2)
+
+
+def test_guard_with_no_path_is_stranded_until_one_opens():
+    """No door between the guard and its next waypoint: it holds position."""
+    g = guard(position=(2, 2, 0), route=[(2, 2, 0), (2, 2, 1)])
+    state = apply_move(make_state(guards=[g]), WAIT).state
+    assert state.guards[0].position == (2, 2, 0)
+
+
+def test_guard_carried_off_its_route_by_a_rotation_paths_back():
+    """
+    Route repair (GDD sec 7): the guard's cell rotates away, carrying it.
+    Its waypoints are world positions, so it walks back toward them along
+    whatever connectivity now exists.
+    """
+    rooms = walled_rooms()
+    # Ring of doors around the y=2 layer, so the guard can walk back from
+    # wherever the turn drops it.
+    corridor(rooms, (0, 2, 0), (1, 2, 0), (2, 2, 0), (2, 2, 1), (2, 2, 2), (1, 2, 2), (0, 2, 2), (0, 2, 1), (0, 2, 0))
+    g = guard(position=(0, 2, 0), facing=Direction.POS_X, route=[(0, 2, 0), (1, 2, 0)])
+    state = make_state(rooms, player=(1, 0, 1), guards=[g])
+
+    state = apply_move(state, RotateMove(axis=Axis.Y, layer_index=2, clockwise=True)).state
+    carried_to = state.guards[0].position
+    assert carried_to not in [(0, 2, 0), (1, 2, 0)]  # knocked off its beat...
+
+    for _ in range(4):
+        state = apply_move(state, WAIT).state
+    assert state.guards[0].position in [(0, 2, 0), (1, 2, 0)]  # ...and back on it
+
+
+def test_rotation_carries_a_guards_facing():
+    g = guard(position=(2, 2, 2), facing=Direction.POS_Y)
+    state = apply_move(make_state(guards=[g]), RotateMove(axis=Axis.X, layer_index=2, clockwise=True)).state
+    assert state.guards[0].facing == Direction.POS_Z
+
+
+# --- vision & detection ---------------------------------------------------------------------
+
+def test_guard_sees_through_an_aligned_door_it_is_facing():
+    rooms = walled_rooms()
+    corridor(rooms, (1, 1, 1), (2, 1, 1))
+    state = make_state(rooms)
+    assert visible_cells(state, guard(position=(1, 1, 1), facing=Direction.POS_X)) == {(1, 1, 1), (2, 1, 1)}
+
+
+def test_guard_does_not_see_behind_itself_or_through_walls():
+    rooms = walled_rooms()
+    corridor(rooms, (1, 1, 1), (2, 1, 1))
+    state = make_state(rooms)
+    assert visible_cells(state, guard(position=(1, 1, 1), facing=Direction.NEG_X)) == {(1, 1, 1)}
+
+
+def _watched_state(**overrides):
+    """Player at (0,0,0); a stationary guard next door looking straight at them."""
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    g = guard(position=(1, 0, 0), facing=Direction.NEG_X)
+    return make_state(rooms, guards=[g], **overrides)
+
+
+def test_seen_once_makes_a_guard_suspicious():
+    state = apply_move(_watched_state(), WAIT).state
+    assert state.guards[0].detection == DetectionState.SUSPICIOUS
+    assert state.status == GameStatus.IN_PROGRESS
+
+
+def test_seen_twice_in_a_row_is_alerted_and_loses():
+    state = apply_move(_watched_state(), WAIT).state
+    state = apply_move(state, WAIT).state
+    assert state.guards[0].detection == DetectionState.ALERTED
+    assert state.status == GameStatus.LOST
+
+
+def test_suspicion_cools_down_when_out_of_sight():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (1, 0, 0))
+    g = guard(position=(1, 0, 0), facing=Direction.POS_Z).model_copy(update={"detection": DetectionState.SUSPICIOUS})
+    state = apply_move(make_state(rooms, guards=[g]), WAIT).state
+    assert state.guards[0].detection == DetectionState.UNAWARE
+
+
+def test_rotating_a_door_out_of_alignment_breaks_line_of_sight():
+    """The core stealth move: turn a layer so the guard's door no longer lines up."""
+    state = _watched_state()
+    # Turning the x=1 layer carries the guard's room and reorients its doors.
+    state = apply_move(state, RotateMove(axis=Axis.X, layer_index=1, clockwise=True)).state
+    assert state.guards[0].detection == DetectionState.UNAWARE

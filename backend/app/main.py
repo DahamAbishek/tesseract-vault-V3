@@ -2,16 +2,73 @@
 FastAPI entrypoint for The Tesseract Vault backend.
 
 This process is the single source of truth for game state (see
-docs/TESSERACT_VAULT_GDD.md). The frontend never mutates state directly —
-it sends intents here and renders whatever state comes back.
+docs/TESSERACT_VAULT_GDD.md). The frontend never mutates state directly:
+it sends intents (moves) here and renders whatever state comes back.
 
-Routes are stubbed out for now; real logic lands once core/matrix.py and
-core/pathfinding.py exist.
+Routes:
+  GET  /health                  liveness check
+  GET  /levels                  available levels
+  POST /games                   start a game on a level
+  GET  /games/{game_id}         current state of a game
+  POST /games/{game_id}/moves   play one turn
 """
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, HTTPException, WebSocket
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-app = FastAPI(title="Tesseract Vault Engine", version="0.1.0")
+from app.core.engine import GameOverError, InvalidMoveError, apply_move
+from app.core.models import Move, VaultState
+from app.levels import LEVELS
+from app.sessions import GameSession, SessionStore
 
+app = FastAPI(title="Tesseract Vault Engine", version="0.2.0")
+
+# The Vite dev server runs on a different port, so the browser needs CORS
+# permission to call this API during development.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+sessions = SessionStore()
+
+
+# --- response / request schemas ----------------------------------------------
+
+class LevelSummary(BaseModel):
+    level_id: str
+    name: str
+
+
+class NewGameRequest(BaseModel):
+    level_id: str
+
+
+class GameResponse(BaseModel):
+    game_id: str
+    level_id: str
+    state: VaultState
+    # What happened on the turn that produced this state (empty for a new
+    # game or a plain GET).
+    events: list[str] = []
+
+
+def _response(session: GameSession, events: list[str] | None = None) -> GameResponse:
+    return GameResponse(
+        game_id=session.game_id, level_id=session.level_id, state=session.state, events=events or []
+    )
+
+
+def _get_session(game_id: str) -> GameSession:
+    session = sessions.get(game_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"No game with id {game_id}")
+    return session
+
+
+# --- routes ----------------------------------------------------------------------
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
@@ -19,12 +76,53 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/levels")
+async def list_levels() -> list[LevelSummary]:
+    return [LevelSummary(level_id=info.level_id, name=info.name) for info in LEVELS.values()]
+
+
+@app.post("/games", status_code=201)
+async def new_game(request: NewGameRequest) -> GameResponse:
+    info = LEVELS.get(request.level_id)
+    if info is None:
+        raise HTTPException(status_code=404, detail=f"No level with id {request.level_id}")
+    return _response(sessions.create(info.level_id, info.build()))
+
+
+@app.get("/games/{game_id}")
+async def get_game(game_id: str) -> GameResponse:
+    return _response(_get_session(game_id))
+
+
+@app.post("/games/{game_id}/moves")
+async def play_move(game_id: str, move: Move) -> GameResponse:
+    """
+    Play one full turn. The body is one move, tagged by "action":
+      {"action": "step", "direction": "+x"}
+      {"action": "rotate", "axis": "y", "layer_index": 2, "clockwise": false}
+      {"action": "wait"}
+      {"action": "interact"}
+
+    An illegal move returns 400 and consumes no turn. Any move after the
+    game has ended returns 409.
+    """
+    session = _get_session(game_id)
+    try:
+        result = apply_move(session.state, move)
+    except GameOverError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except InvalidMoveError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    sessions.record(session, result.state)
+    return _response(session, result.events)
+
+
 @app.websocket("/ws/vault")
 async def vault_stream(websocket: WebSocket) -> None:
     """
-    Streams VaultState deltas to the frontend (guard ticks, door state changes)
-    so the client doesn't have to poll. Placeholder until VaultState
-    (core/models.py) and the turn-resolution loop exist.
+    Placeholder. The game is turn-based request/response (POST /moves), so a
+    stream is only needed if the server ever pushes changes the client
+    didn't ask for.
     """
     await websocket.accept()
     await websocket.send_json({"type": "connected", "message": "Tesseract Vault stream placeholder"})
