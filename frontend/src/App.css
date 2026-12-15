@@ -1,0 +1,8 @@
+/* Scaffold-stage styling: full-viewport canvas, no demo chrome.
+   `fixed` + `inset: 0` pins this to the viewport directly -- unlike
+   100vw/100vh, it doesn't depend on html/body having an explicit height
+   to inherit through. */
+#root {
+  position: fixed;
+  inset: 0;
+}
