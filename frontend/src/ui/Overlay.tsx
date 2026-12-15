@@ -22,9 +22,9 @@ export function Overlay() {
   const won = vault.status === 'won'
   const following = levels[levels.findIndex((l) => l.level_id === level?.level_id) + 1]
   return (
-    <div className="overlay after-scene" role="alertdialog" aria-labelledby="overlay-title">
+    <div className={won ? 'overlay after-scene' : 'overlay after-scene below-scene'} role="alertdialog" aria-labelledby="overlay-title">
       <h2 id="overlay-title">{won ? 'You escaped' : 'You were caught'}</h2>
-      <p>{won ? `You got out with the gold in ${vault.turn_count} turns.` : 'A guard raised the alarm.'}</p>
+      <p>{won ? `You got out with the gold in ${vault.turn_count} turns.` : 'A guard has got hold of you.'}</p>
       <div className="overlay-buttons">
         <button type="button" className="primary" disabled={busy} onClick={() => void restart()}>
           {won ? 'Play again' : 'Try again'}

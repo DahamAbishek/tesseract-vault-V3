@@ -37,8 +37,10 @@ function App() {
         <Vault />
         {/* target is already (0,0,0) by default -- explicit here so there's
             no ambiguity about what the camera orbits around. onChange keeps
-            the HUD's arrows matched to the screen after orbiting. */}
+            the HUD's arrows matched to the screen after orbiting.
+            makeDefault lets ArrestCamera find the controls. */}
         <OrbitControls
+          makeDefault
           target={[0, 0, 0]}
           onChange={(event) => event && updateView(event.target.object.position)}
         />

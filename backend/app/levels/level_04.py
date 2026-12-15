@@ -52,13 +52,13 @@ def build() -> VaultState:
     }
 
     guards = [
-        Guard(guard_id="guard-a", position=(2, 0, 2), facing=Direction.POS_Y,
+        Guard(guard_id="guard-a", position=(2, 0, 2), facing=Direction.NEG_X,
               patrol_route=[(2, 0, 2), (2, 1, 2), (2, 1, 1), (2, 0, 1), (2, 1, 1), (2, 1, 2)]),
         Guard(guard_id="guard-b", position=(1, 0, 2), facing=Direction.NEG_X,
               patrol_route=[(1, 0, 2), (0, 0, 2), (0, 0, 1), (1, 0, 1), (0, 0, 1), (0, 0, 2)]),
         Guard(guard_id="guard-c", position=(2, 2, 0), facing=Direction.NEG_X,
               patrol_route=[(2, 2, 0), (1, 2, 0)]),
-        Guard(guard_id="guard-d", position=(0, 1, 0), facing=Direction.NEG_Y,
+        Guard(guard_id="guard-d", position=(0, 1, 0), facing=Direction.POS_X,
               patrol_route=[(0, 1, 0), (0, 0, 0)]),
         Guard(guard_id="guard-e", position=(2, 1, 0), facing=Direction.NEG_X,
               patrol_route=[(2, 1, 0), (1, 1, 0), (1, 0, 0), (1, 1, 0)]),

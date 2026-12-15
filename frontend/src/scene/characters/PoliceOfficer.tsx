@@ -59,22 +59,26 @@ interface PoliceOfficerProps {
   progress: RefObject<number>
   /** Detection state color, used for the rim light and flashlight beam (GDD sec 3). */
   accent: string
-  /** Up/down angle of the flashlight in radians; 0 is straight ahead. */
-  aim: number
+  /** Any number, different for each guard, so they don't all move in step. */
+  phase: number
   /** The guard can see into the next room, as decided by the backend. */
   seesFar: boolean
 }
 
 /** A guard: navy uniform, peaked cap, and a flashlight pointing where they look. */
-export function PoliceOfficer({ pose, progress, accent, aim, seesFar }: PoliceOfficerProps) {
+export function PoliceOfficer({ pose, progress, accent, phase, seesFar }: PoliceOfficerProps) {
+  // An arrest takes both hands.
+  const freeHands = pose === 'chase' || pose === 'hold'
+
   return (
     <Person
       model={OFFICER}
       rim={accent}
       pose={pose}
       progress={progress}
-      aim={aim}
-      inHand={<Flashlight color={accent} seesFar={seesFar} />}
+      phase={phase}
+      aiming
+      inHand={!freeHands && <Flashlight color={accent} seesFar={seesFar} />}
     />
   )
 }

@@ -49,7 +49,7 @@ An illegal move returns 400 and uses no turn. A move after the game ends returns
 4. Each guard takes one patrol step (pathing back to its route if a rotation carried it off), then looks: its own room plus the room through an aligned door it's facing. Seen = one level up (Unaware → Suspicious → Alerted); out of sight, Suspicious cools to Unaware.
 5. Any guard Alerted = loss.
 
-A turn carries the people in its layer along with their rooms, but they stay upright: gravity always points down (world -y). A guard's line of sight does turn with the room, so it can end up looking through a hatch in the floor or ceiling.
+A turn carries the people in its layer along with their rooms, but they stay upright: gravity always points down (world -y). A guard's line of sight turns with the room too, but always stays level: guards never look through the floor or ceiling, and a turn or climb that would tip them up or down leaves them looking the way they were.
 
 ## Test
 

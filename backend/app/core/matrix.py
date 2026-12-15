@@ -97,6 +97,15 @@ def rotate_direction(direction: Direction, axis: Axis, clockwise: bool) -> Direc
     return _VECTOR_DIRECTION[rotated]
 
 
+def level_facing(wanted: Direction, current: Direction) -> Direction:
+    """
+    Which way someone faces after being turned toward `wanted`. People stand
+    upright and look straight ahead, never at the floor or ceiling, so a
+    vertical direction leaves them looking the way they already were.
+    """
+    return current if wanted in (Direction.POS_Y, Direction.NEG_Y) else wanted
+
+
 def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: bool) -> VaultState:
     """
     Rotates one 3x3 layer 90 degrees and returns a NEW VaultState (pure,
@@ -111,7 +120,8 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
       - each guard's position + facing, if they're standing in this layer
 
     Gravity always points to world -y: people ride along with their room but
-    stay upright and land on whichever face is now the floor.
+    stay upright, land on whichever face is now the floor, and keep looking
+    level (see level_facing).
 
     Everything outside the layer -- cells and occupants alike -- is untouched.
     """
@@ -140,20 +150,15 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
         if guard.position not in moved:
             new_guards.append(guard)
             continue
-        # Line of sight turns with the room, so a guard keeps watching the
-        # same doorway even when it ends up in the ceiling or the floor.
         new_guards.append(guard.model_copy(update={
             "position": moved[guard.position],
-            "facing": rotate_direction(guard.facing, axis, clockwise),
+            "facing": level_facing(rotate_direction(guard.facing, axis, clockwise), guard.facing),
         }))
 
     new_player_facing = state.player_facing
     if state.player_position in moved:
         turned = rotate_direction(state.player_facing, axis, clockwise)
-        # Standing upright, the player never ends up staring at the floor or
-        # ceiling: they keep looking the way they were.
-        if turned not in (Direction.POS_Y, Direction.NEG_Y):
-            new_player_facing = turned
+        new_player_facing = level_facing(turned, state.player_facing)
 
     return state.model_copy(update={
         "rooms": new_rooms,

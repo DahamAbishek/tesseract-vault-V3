@@ -5,10 +5,10 @@ import { Billboard } from '@react-three/drei'
 import { DoubleSide, Quaternion, Vector3 } from 'three'
 import type { Group } from 'three'
 import { easeInOut } from '../motion'
-import type { Coordinate, Direction } from '../state/types'
-import { DIRECTION_VECTOR, FLOOR_OFFSET, PANEL_THICKNESS, coordToWorld } from './vaultLayout'
+import type { Coordinate } from '../state/types'
+import { FLOOR_OFFSET, PANEL_THICKNESS, coordToWorld } from './vaultLayout'
 
-/** Fraction of a beat spent turning to face the new way before just walking. */
+/** Fraction of a beat spent turning to face the new way before just walking, or after. */
 const TURN_SHARE = 0.4
 /** How far two people in the same room stand from its middle. */
 const SIDESTEP = 0.21
@@ -20,22 +20,19 @@ const UP = new Vector3(0, 1, 0)
 /** Screen-right from the default camera, along the floor. */
 const ASIDE = new Vector3(1, 0, -1).setLength(SIDESTEP)
 
-/** Turns a figure, which faces +z by default, toward `facing`. */
-function heading(facing: Direction): Quaternion {
-  // A guard looking straight up or down has no heading, so it uses the
-  // default one and only its flashlight tilts.
-  const [x, , z] = DIRECTION_VECTOR[facing]
-  return new Quaternion().setFromAxisAngle(UP, Math.atan2(x, z))
-}
+const heading = (yaw: number) => new Quaternion().setFromAxisAngle(UP, yaw)
 
 interface StandingProps {
   position: Coordinate
-  facing: Direction
-  /** Direction to turn to during the current tween. Same as `facing` if none. */
-  nextFacing: Direction
+  /** Way the figure faces, as a turn around the vertical axis (see `yawOf`). */
+  yaw: number
+  /** Angle to turn to during the current tween. Same as `yaw` if none. */
+  nextYaw: number
+  /** Turn at the end of the tween instead of the start, to finish a walk first. */
+  turnLast?: boolean
   /** The room is turning, with this figure in it. */
   riding: boolean
-  /** 1 or -1 to make room for someone else in the cell, 0 to stand in the middle. */
+  /** 1 (screen right) or -1 to make room for someone else in the cell, 0 to stand in the middle. */
   side: number
   /** Where `side` is heading during the current tween. */
   nextSide: number
@@ -56,8 +53,9 @@ interface StandingProps {
  */
 export function Standing({
   position,
-  facing,
-  nextFacing,
+  yaw,
+  nextYaw,
+  turnLast = false,
   riding,
   side,
   nextSide,
@@ -69,9 +67,9 @@ export function Standing({
 }: StandingProps) {
   const place = useRef<Group>(null)
   const turn = useRef<Group>(null)
-  const from = heading(facing)
-  const to = heading(nextFacing)
-  const moving = riding || nextFacing !== facing || nextSide !== side
+  const from = heading(yaw)
+  const to = heading(nextYaw)
+  const moving = riding || nextYaw !== yaw || nextSide !== side
 
   // A new state takes over exactly where the last tween left off.
   useLayoutEffect(() => {
@@ -89,7 +87,8 @@ export function Standing({
       place.current.getWorldQuaternion(turn.current.quaternion).invert()
       turn.current.quaternion.multiply(from.clone().slerp(to, easeInOut(t)))
     } else {
-      turn.current.quaternion.slerpQuaternions(from, to, Math.min(1, t / TURN_SHARE))
+      const turned = turnLast ? Math.max(0, 1 - (1 - t) / TURN_SHARE) : Math.min(1, t / TURN_SHARE)
+      turn.current.quaternion.slerpQuaternions(from, to, turned)
     }
   })
 

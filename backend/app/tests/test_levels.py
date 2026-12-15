@@ -168,6 +168,12 @@ def test_level_cannot_be_won_without_turning_a_layer(level_id):
 
 
 @pytest.mark.parametrize("level_id", list(LEVELS))
+def test_guards_start_out_looking_level(level_id):
+    for guard in LEVELS[level_id].build().guards:
+        assert guard.facing not in (Direction.POS_Y, Direction.NEG_Y)
+
+
+@pytest.mark.parametrize("level_id", list(LEVELS))
 def test_every_patrol_can_be_walked_from_the_start(level_id):
     state = LEVELS[level_id].build()
     for guard in state.guards:

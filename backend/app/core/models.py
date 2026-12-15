@@ -95,7 +95,8 @@ class Guard(BaseModel):
     guard_id: str
     position: Coordinate
     # Direction the guard is looking. Vision is graph-based: its own room
-    # plus the room through an aligned door on this face (GDD sec 7).
+    # plus the room through an aligned door on this face (GDD sec 7). Always
+    # level, never +y or -y: guards stand upright and look straight ahead.
     facing: Direction
     # Ordered waypoints cycled through, one step per turn. Empty or a single
     # waypoint = a stationary sentry.

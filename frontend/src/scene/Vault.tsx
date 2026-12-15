@@ -8,6 +8,7 @@ import { GoldStack, Sparkling } from './characters/Gold'
 import { Key } from './characters/Key'
 import type { Pose } from './characters/Person'
 import { PoliceOfficer } from './characters/PoliceOfficer'
+import { ArrestCamera } from './ArrestCamera'
 import { ExitMarker } from './ExitMarker'
 import { FloatingItem } from './FloatingItem'
 import { FloorLabels } from './FloorLabels'
@@ -20,7 +21,7 @@ import { Standing } from './Standing'
 import { PlayerIcon, StateIcon } from './StateIcon'
 import { TurnMotion } from './TurnMotion'
 import { useTweenClock } from './useTweenClock'
-import { PALETTE, STATE_COLOR, coordToWorld, directionBetween, isInLayer, layerCells, lookAngle } from './vaultLayout'
+import { PALETTE, STATE_COLOR, coordToWorld, directionBetween, isInLayer, layerCells, yawOf } from './vaultLayout'
 
 const sameCell = (a: Coordinate, b: Coordinate) => coordToKey(a) === coordToKey(b)
 
@@ -32,6 +33,11 @@ const guardSide = (state: VaultState, i: number) =>
   sameCell(state.guards[i].position, state.player_position) ? -1 : 0
 const playerSide = (state: VaultState) =>
   state.guards.some((guard) => sameCell(guard.position, state.player_position)) ? 1 : 0
+
+const TO_CAMERA = Math.PI / 4
+/** The arrest, seen from the default camera: the boy faces it, with the guard holding him from the left. */
+const HELD = { yaw: TO_CAMERA, side: 0.65 }
+const HOLDING = { yaw: TO_CAMERA + 1, side: -0.65 }
 
 /**
  * Top-level Vault scene: renders whatever VaultState the store holds.
@@ -89,8 +95,21 @@ export function Vault() {
 
   const turning = tween?.kind === 'rotate'
   const floor = vault.player_position[1]
-  // A turning layer mixes floors, so everything shows until it stops.
-  const isGhost = (...cells: Coordinate[]) => floorOnly && !turning && cells.every((cell) => cell[1] !== floor)
+
+  // The game is lost and the arrest is playing, or has finished.
+  const arrest = vault.status === 'lost'
+  const arresting = tween?.kind === 'caught'
+  const arrested = arrest && !arresting
+  const inArrest = (cell: Coordinate) => sameCell(cell, vault.player_position)
+  // One guard makes the arrest: whoever is already in the room, otherwise whoever raised the alarm.
+  const alerted = arrest ? vault.guards.filter((guard) => guard.detection === 'alerted') : []
+  const catcher = alerted.find((guard) => inArrest(guard.position)) ?? alerted[0]
+
+  const isGhost = (...cells: Coordinate[]) => {
+    if (arrest) return !cells.some(inArrest)
+    // A turning layer mixes floors, so everything shows until it stops.
+    return floorOnly && !turning && cells.every((cell) => cell[1] !== floor)
+  }
 
   /** The most alarmed guard who can see a cell decides its mark. */
   const watcher = (cell: Coordinate) =>
@@ -101,10 +120,13 @@ export function Vault() {
   const playerAccent = spotter ? STATE_COLOR[spotter.detection] : PALETTE.highlight
 
   let playerPose: Pose = 'idle'
-  if (vault.status === 'lost') playerPose = 'caught'
+  if (arrest) playerPose = arresting ? 'startled' : 'caught'
   else if (vault.status === 'won' || tween?.kind === 'grab') playerPose = 'cheer'
   else if (tween?.kind === 'step') playerPose = 'walk'
   else if (isRiding(vault.player_position)) playerPose = 'ride'
+
+  const playerStance = arrested ? HELD : { yaw: yawOf(vault.player_facing), side: playerSide(vault) }
+  const playerNextStance = arrest ? HELD : { yaw: yawOf(next.player_facing), side: playerSide(next) }
 
   const item = (key: string, taken: boolean, model: ReactNode) => {
     const cell = keyToCoord(key)
@@ -159,9 +181,12 @@ export function Vault() {
         return <FloorMark key={key} cell={cell} color={seenBy ? STATE_COLOR[seenBy.detection] : null} />
       })}
 
-      <FloorLabels current={floor} />
+      <ArrestCamera cell={arrest ? vault.player_position : null} />
+
+      {!arrest && <FloorLabels current={floor} />}
 
       {!tween &&
+        !arrest &&
         vault.guards
           .filter((guard) => guard.detection !== 'unaware')
           .map((guard) => (
@@ -173,10 +198,14 @@ export function Vault() {
             />
           ))}
 
-      <ExitMarker position={vault.exit_position} face={vault.exit_face} />
+      {!arrest && <ExitMarker position={vault.exit_position} face={vault.exit_face} />}
 
-      {goldRoom && item(goldRoom[0], next.has_objective, <Sparkling><GoldStack /></Sparkling>)}
-      {keyRoom && item(keyRoom[0], next.has_key, <Sparkling sway><Key /></Sparkling>)}
+      {goldRoom &&
+        (!arrest || inArrest(keyToCoord(goldRoom[0]))) &&
+        item(goldRoom[0], next.has_objective, <Sparkling><GoldStack /></Sparkling>)}
+      {keyRoom &&
+        (!arrest || inArrest(keyToCoord(keyRoom[0]))) &&
+        item(keyRoom[0], next.has_key, <Sparkling sway><Key /></Sparkling>)}
 
       <TurnMotion
         {...motion}
@@ -185,36 +214,46 @@ export function Vault() {
       >
         <Standing
           position={vault.player_position}
-          facing={vault.player_facing}
-          nextFacing={next.player_facing}
+          yaw={playerStance.yaw}
+          nextYaw={playerNextStance.yaw}
           riding={isRiding(vault.player_position)}
-          side={playerSide(vault)}
-          nextSide={playerSide(next)}
+          side={playerStance.side}
+          nextSide={playerNextStance.side}
           progress={progress}
           ring={playerAccent}
           icon={<PlayerIcon color={playerAccent} />}
-          carrying={vault.has_objective}
+          carrying={vault.has_objective && !arrest}
         >
           <Boy pose={playerPose} progress={progress} hasGold={vault.has_objective} hasKey={vault.has_key} />
         </Standing>
       </TurnMotion>
 
       {vault.guards.map((guard, i) => {
+        const catching = guard === catcher
+        // The others would only block the view of the arrest.
+        if (arrest && !catching) return null
         const accent = STATE_COLOR[guard.detection]
         const target = next.guards[i]
         const riding = isRiding(guard.position)
-        let pose: Pose = 'idle'
+        // The last state has the guard wherever they raised the alarm from.
+        const cell = catching && arrested ? vault.player_position : guard.position
+        const destination = catching ? vault.player_position : target.position
+        const stance = catching && arrested ? HOLDING : { yaw: yawOf(guard.facing), side: guardSide(vault, i) }
+        const nextStance = catching ? HOLDING : { yaw: yawOf(target.facing), side: guardSide(next, i) }
+        let pose: Pose = 'patrol'
         if (riding) pose = 'ride'
-        else if (!sameCell(target.position, guard.position)) pose = 'walk'
+        else if (catching) pose = arrested || inArrest(guard.position) ? 'hold' : 'chase'
+        else if (!sameCell(destination, cell)) pose = 'walk'
         return (
-          <TurnMotion key={guard.guard_id} {...motion} cell={guard.position} destination={target.position}>
+          <TurnMotion key={guard.guard_id} {...motion} cell={cell} destination={destination}>
             <Standing
-              position={guard.position}
-              facing={guard.facing}
-              nextFacing={target.facing}
+              position={cell}
+              yaw={stance.yaw}
+              nextYaw={nextStance.yaw}
+              turnLast={catching}
               riding={riding}
-              side={guardSide(vault, i)}
-              nextSide={guardSide(next, i)}
+              side={stance.side}
+              nextSide={nextStance.side}
               progress={progress}
               ring={accent}
               icon={<StateIcon state={guard.detection} color={accent} />}
@@ -223,7 +262,7 @@ export function Vault() {
                 pose={pose}
                 progress={progress}
                 accent={accent}
-                aim={lookAngle(target.facing)}
+                phase={i * 1.7}
                 seesFar={(guardSight[guard.guard_id]?.length ?? 0) > 1}
               />
             </Standing>
@@ -232,7 +271,7 @@ export function Vault() {
       })}
 
       {/* Any cell of the layer stands in for the whole outline. */}
-      {highlightedCells.length > 0 && (
+      {highlightedCells.length > 0 && !arrest && (
         <TurnMotion {...motion} tween={highlightTurns ? tween : null} cell={highlightedCells[0]}>
           <RotationHighlight cells={highlightedCells} />
         </TurnMotion>

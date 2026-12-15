@@ -26,6 +26,7 @@ export type Tween =
   | { kind: 'step'; target: VaultState }
   | { kind: 'grab'; target: VaultState }
   | { kind: 'guards'; target: VaultState }
+  | { kind: 'caught'; target: VaultState }
 
 export interface LogEntry {
   id: number
@@ -150,7 +151,7 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     })
   }
 
-  /** Play a turn back in two beats: the player's action, then the guards' response. */
+  /** Play a turn back in beats: the player's action, the guards' response, and the arrest if that lost the game. */
   async function animateTurn(before: VaultState, move: Move, game: GameResponse) {
     const middle = game.after_action
     if (!middle || prefersReducedMotion()) return
@@ -160,6 +161,7 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     // Doors and sight belong to the new state, and nothing the guards do moves a door.
     set({ openDoorways: game.open_doorways, guardSight: game.guard_sight })
     if (guardsMoved(middle, game.state)) await playTween(middle, { kind: 'guards', target: game.state })
+    if (game.state.status === 'lost') await playTween(game.state, { kind: 'caught', target: game.state })
   }
 
   /** Run one request at a time, and turn failures into something the HUD can show. */

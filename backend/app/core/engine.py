@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from app.core.matrix import (
     direction_between,
     get_connections,
+    level_facing,
     neighbor_coordinate,
     rotate_layer,
 )
@@ -116,7 +117,8 @@ def _patrol_step(state: VaultState, guard: Guard) -> Guard:
     the next waypoint (cyclic). It moves along a shortest path over the
     CURRENT connectivity, so a guard carried off its beat by a rotation
     walks back. If no path exists it is stranded and holds position until
-    one opens up. A step also turns the guard to face where it went.
+    one opens up. A step also turns the guard to face where it went, except
+    that climbing to another floor leaves it looking the way it was.
     """
     route = guard.patrol_route
     if len(route) < 2:
@@ -132,7 +134,7 @@ def _patrol_step(state: VaultState, guard: Guard) -> Guard:
 
     return guard.model_copy(update={
         "position": nxt,
-        "facing": direction_between(guard.position, nxt),
+        "facing": level_facing(direction_between(guard.position, nxt), guard.facing),
         "route_index": index,
     })
 
@@ -185,10 +187,7 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
             raise InvalidMoveError(blocked)
         target = neighbor_coordinate(state.player_position, move.direction)
         events.append(f"Player moved to {target}")
-        facing = state.player_facing
-        # Climbing through the floor or ceiling doesn't change which way they face.
-        if move.direction not in (Direction.POS_Y, Direction.NEG_Y):
-            facing = move.direction
+        facing = level_facing(move.direction, state.player_facing)
         return state.model_copy(update={"player_position": target, "player_facing": facing})
 
     if isinstance(move, WaitMove):

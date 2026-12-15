@@ -251,9 +251,27 @@ def test_guard_carried_off_its_route_by_a_rotation_paths_back():
 
 
 def test_rotation_carries_a_guards_facing():
-    g = guard(position=(2, 2, 2), facing=Direction.POS_Y)
-    state = apply_move(make_state(guards=[g]), RotateMove(axis=Axis.X, layer_index=2, clockwise=True)).state
-    assert state.guards[0].facing == Direction.POS_Z
+    g = guard(position=(2, 2, 2), facing=Direction.POS_X)
+    state = apply_move(make_state(guards=[g]), RotateMove(axis=Axis.Y, layer_index=2, clockwise=True)).state
+    assert state.guards[0].facing == Direction.NEG_Z
+
+
+@pytest.mark.parametrize("axis", list(Axis))
+@pytest.mark.parametrize("clockwise", [True, False])
+@pytest.mark.parametrize("facing", [Direction.POS_X, Direction.NEG_X, Direction.POS_Z, Direction.NEG_Z])
+def test_guards_never_look_at_the_floor_or_ceiling_after_a_turn(axis, clockwise, facing):
+    g = guard(position=(2, 2, 2), facing=facing)
+    state = apply_move(make_state(guards=[g]), RotateMove(axis=axis, layer_index=2, clockwise=clockwise)).state
+    assert state.guards[0].facing not in (Direction.POS_Y, Direction.NEG_Y)
+
+
+def test_climbing_to_another_floor_leaves_a_guard_looking_level():
+    rooms = walled_rooms()
+    corridor(rooms, (2, 2, 2), (2, 1, 2))
+    g = guard(position=(2, 2, 2), facing=Direction.NEG_X, route=[(2, 2, 2), (2, 1, 2)])
+    moved = apply_move(make_state(rooms, guards=[g]), WAIT).state.guards[0]
+    assert moved.position == (2, 1, 2)
+    assert moved.facing == Direction.NEG_X
 
 
 # --- vision & detection ---------------------------------------------------------------------

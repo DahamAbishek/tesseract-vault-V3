@@ -135,8 +135,11 @@ export function layerCells(axis: Axis, index: number): Coordinate[] {
   return cells
 }
 
-/** Angle above the horizon (radians) of `facing`: a quarter turn for straight up. */
-export const lookAngle = (facing: Direction) => (DIRECTION_VECTOR[facing][1] * Math.PI) / 2
+/** Turn around the vertical axis (radians) that points a figure, which faces +z by default, toward `facing`. */
+export function yawOf(facing: Direction): number {
+  const [x, , z] = DIRECTION_VECTOR[facing]
+  return Math.atan2(x, z)
+}
 
 /** The direction from a cell to the one next to it. */
 export function directionBetween(from: Coordinate, to: Coordinate): Direction {
