@@ -12,11 +12,11 @@ export type StepSlot = ScreenSlot | 'up' | 'down'
  * the two can't drift apart. An action that isn't available is null.
  */
 export function useControls() {
-  const { vault, connection, legalSteps, canInteract, selectedLayer, play } = useVaultStore()
+  const { vault, connection, pickerOpen, legalSteps, canInteract, selectedLayer, play } = useVaultStore()
   const { quarter, positiveSide } = useViewOrientation()
 
   return useMemo(() => {
-    const active = connection === 'ready' && vault?.status === 'in_progress'
+    const active = connection === 'ready' && !pickerOpen && vault?.status === 'in_progress'
 
     const step = (slot: StepSlot) => {
       const direction: Direction =
@@ -39,10 +39,10 @@ export function useControls() {
       wait: active ? () => void play({ action: 'wait' }, 'You waited.') : null,
       grab:
         active && canInteract
-          ? () => void play({ action: 'interact' }, 'You picked up the item.')
+          ? () => void play({ action: 'interact' }, 'You grabbed the gold.')
           : null,
     }
-  }, [vault, connection, legalSteps, canInteract, selectedLayer, play, quarter, positiveSide])
+  }, [vault, connection, pickerOpen, legalSteps, canInteract, selectedLayer, play, quarter, positiveSide])
 }
 
 export type Controls = ReturnType<typeof useControls>

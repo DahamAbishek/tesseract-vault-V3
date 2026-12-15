@@ -23,6 +23,9 @@ export function useKeyboard(controls: Controls) {
       // A button reached with Tab handles its own Space.
       if (event.target instanceof HTMLButtonElement && event.code === 'Space') return
 
+      // The level picker is a modal dialog with its own keys.
+      if (useVaultStore.getState().pickerOpen) return
+
       const { code } = event
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)
       if (code in STEP_KEYS) controls.step(STEP_KEYS[code])?.()

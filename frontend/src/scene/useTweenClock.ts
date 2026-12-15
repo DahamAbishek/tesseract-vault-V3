@@ -4,7 +4,7 @@ import { useVaultStore } from '../state/useVaultStore'
 import type { Tween } from '../state/useVaultStore'
 
 /** Seconds per beat. Short, because input waits for the turn to finish playing. */
-const DURATION: Record<Tween['kind'], number> = { rotate: 0.55, step: 0.22, guards: 0.28 }
+const DURATION: Record<Tween['kind'], number> = { rotate: 0.6, step: 0.36, grab: 0.5, guards: 0.36 }
 /** Longest step per frame, so a hiccup slows the motion down instead of skipping it. */
 const MAX_DELTA = 0.05
 

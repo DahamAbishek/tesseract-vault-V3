@@ -8,7 +8,7 @@ export function LogPanel() {
     <section className="panel log-panel" aria-label="Legend and events">
       <ul className="legend">
         <li><span className="symbol">▼</span> You</li>
-        <li><span className="symbol">◆</span> Item</li>
+        <li><span className="symbol gold">◆</span> Gold</li>
         <li><span className="symbol unaware">○</span> Guard, unaware</li>
         <li><span className="symbol suspicious">▲</span> Guard, suspicious</li>
         <li><span className="symbol alerted">!</span> Guard, alerted</li>

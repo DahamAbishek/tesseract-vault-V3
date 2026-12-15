@@ -64,7 +64,8 @@ export function TurnMotion({ tween, progress, cell, destination, children }: Tur
     const t = easeInOut(progress.current)
     if (motion.kind === 'swing') group.current.quaternion.setFromAxisAngle(motion.axis, motion.angle * t)
     else group.current.position.copy(motion.offset).multiplyScalar(t)
-  })
+    // Runs before other frame callbacks, which may read the pose set here.
+  }, -1)
 
   return <group ref={group}>{children}</group>
 }

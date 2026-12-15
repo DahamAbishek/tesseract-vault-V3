@@ -6,6 +6,7 @@
  * server's answer. Nothing in this file works out an outcome itself.
  */
 import { create } from 'zustand'
+import { prefersReducedMotion } from '../motion'
 import { coordToKey } from './types'
 import { ApiError, createGame, fetchGame, listLevels, sendMove } from '../api/vaultApi'
 import type { Axis, Direction, GameResponse, LevelSummary, Move, RotateMove, VaultState } from './types'
@@ -23,6 +24,7 @@ export interface Layer {
 export type Tween =
   | { kind: 'rotate'; move: RotateMove; target: VaultState }
   | { kind: 'step'; target: VaultState }
+  | { kind: 'grab'; target: VaultState }
   | { kind: 'guards'; target: VaultState }
 
 export interface LogEntry {
@@ -39,7 +41,10 @@ interface VaultStore {
   busy: boolean
 
   gameId: string | null
+  levels: LevelSummary[]
   level: LevelSummary | null
+  /** Fewest turns each level has been won in, by level id. Kept in this browser. */
+  best: Record<string, number>
   /** The state on screen. During a turn's animation it lags behind the server's. */
   vault: VaultState | null
   tween: Tween | null
@@ -57,6 +62,12 @@ interface VaultStore {
   /** Rejoin the current game if there is one, otherwise start the first level. */
   connect: () => Promise<void>
   restart: () => Promise<void>
+  startLevel: (level: LevelSummary) => Promise<void>
+
+  /** The level picker is open. The game ignores input behind it. */
+  pickerOpen: boolean
+  setPickerOpen: (open: boolean) => void
+
   /** Play one turn. `summary` is the log line for the player's own action. */
   play: (move: Move, summary: string) => Promise<void>
 }
@@ -66,6 +77,25 @@ const LOG_LIMIT = 30
 const TWEEN_TIMEOUT_MS = 2000
 const START_NOTE = 'You slipped into the vault.'
 const GONE_NOTE = 'The server restarted and lost that game, so this is a new one.'
+
+const BEST_KEY = 'tesseract-vault:best'
+
+/** Saved progress is a nicety: if storage is blocked or corrupt, play on without it. */
+function loadBest(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+
+function saveBest(best: Record<string, number>) {
+  try {
+    localStorage.setItem(BEST_KEY, JSON.stringify(best))
+  } catch {
+    // Nothing to do: the score still shows until the page closes.
+  }
+}
 
 let nextLogId = 0
 
@@ -85,8 +115,6 @@ function fromResponse(game: GameResponse) {
     canInteract: game.can_interact,
   }
 }
-
-const wantsMotion = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Whether any guard walked or turned between two states. */
 function guardsMoved(before: VaultState, after: VaultState): boolean {
@@ -115,9 +143,10 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
   /** Play a turn back in two beats: the player's action, then the guards' response. */
   async function animateTurn(before: VaultState, move: Move, game: GameResponse) {
     const middle = game.after_action
-    if (!middle || !wantsMotion()) return
+    if (!middle || prefersReducedMotion()) return
     if (move.action === 'rotate') await playTween(before, { kind: 'rotate', move, target: middle })
     if (move.action === 'step') await playTween(before, { kind: 'step', target: middle })
+    if (move.action === 'interact') await playTween(before, { kind: 'grab', target: middle })
     if (guardsMoved(middle, game.state)) await playTween(middle, { kind: 'guards', target: game.state })
   }
 
@@ -142,17 +171,36 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     }
   }
 
-  async function startFresh(note: string) {
-    const level = get().level ?? (await listLevels())[0]
+  async function startFresh(note: string, wanted = get().level) {
+    const levels = get().levels.length > 0 ? get().levels : await listLevels()
+    const level = wanted ?? levels[0]
     const game = await createGame(level.level_id)
-    set({ ...fromResponse(game), level, selectedLayer: null, log: addToLog([], [note]) })
+    set({ ...fromResponse(game), levels, level, selectedLayer: null, log: addToLog([], [note]) })
+  }
+
+  /** Start over once whatever is running has finished. */
+  async function startNext(level = get().level) {
+    await running
+    await exclusive(() => startFresh(START_NOTE, level))
+  }
+
+  function recordWin({ level_id, state }: GameResponse) {
+    const { best } = get()
+    if (state.status !== 'won' || best[level_id] <= state.turn_count) return
+    const improved = { ...best, [level_id]: state.turn_count }
+    saveBest(improved)
+    set({ best: improved })
   }
 
   return {
     connection: 'loading',
     busy: false,
     gameId: null,
+    levels: [],
     level: null,
+    best: loadBest(),
+    pickerOpen: false,
+    setPickerOpen: (pickerOpen) => set({ pickerOpen }),
     vault: null,
     tween: null,
     finishTween: (tween) => {
@@ -180,9 +228,11 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
         }
       }),
 
-    restart: async () => {
-      await running
-      await exclusive(() => startFresh(START_NOTE))
+    restart: () => startNext(),
+
+    startLevel: (level) => {
+      set({ pickerOpen: false })
+      return startNext(level)
     },
 
     play: (move, summary) =>
@@ -195,6 +245,7 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
           // events[0] describes the player's own action in grid coordinates;
           // `summary` says the same thing in the HUD's terms.
           set({ ...fromResponse(game), log: addToLog(get().log, [summary, ...game.events.slice(1)]) })
+          recordWin(game)
         } catch (error) {
           if (!isGone(error)) throw error
           await startFresh(GONE_NOTE)

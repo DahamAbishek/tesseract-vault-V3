@@ -1,4 +1,5 @@
 import { useVaultStore } from '../state/useVaultStore'
+import { LevelPicker } from './LevelPicker'
 import { LogPanel } from './LogPanel'
 import { MovePanel } from './MovePanel'
 import { Overlay } from './Overlay'
@@ -25,6 +26,7 @@ export function Hud() {
         </>
       )}
       <Overlay />
+      <LevelPicker />
     </div>
   )
 }

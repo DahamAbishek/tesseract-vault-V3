@@ -1,11 +1,21 @@
 """
 Level sanity checks (GDD sec 9): every registered level builds a valid
-VaultState, and level 1 can actually be won.
+VaultState and can actually be won, but not without turning a layer.
 """
 import pytest
 
 from app.core.engine import InvalidMoveError, apply_move
-from app.core.models import Axis, Direction, GameStatus, InteractMove, RotateMove, StepMove
+from app.core.matrix import get_connections, rotate_layer
+from app.core.models import (
+    Axis,
+    Direction,
+    GameStatus,
+    InteractMove,
+    RoomType,
+    RotateMove,
+    StepMove,
+    WaitMove,
+)
 from app.levels import LEVELS
 
 
@@ -39,8 +49,6 @@ def test_level_01_known_solution_wins():
 def test_level_01_objective_is_sealed_at_the_start():
     """Level 1 must need at least one rotation: the objective room starts with
     no door that lines up with a neighbor."""
-    from app.core.matrix import get_connections
-
     state = LEVELS["level-01"].build()
     assert get_connections(state, (0, 2, 2)) == []
 
@@ -49,3 +57,67 @@ def test_level_01_rejects_walking_through_walls():
     state = LEVELS["level-01"].build()
     with pytest.raises(InvalidMoveError):
         apply_move(state, StepMove(direction=Direction.POS_Y))
+
+
+def test_level_02_known_solution_wins():
+    """The 10-turn solution the layout was chosen for."""
+    state = LEVELS["level-02"].build()
+    solution = [
+        RotateMove(axis=Axis.X, layer_index=1, clockwise=False),
+        StepMove(direction=Direction.NEG_X),
+        RotateMove(axis=Axis.Y, layer_index=0, clockwise=True),
+        RotateMove(axis=Axis.X, layer_index=1, clockwise=True),
+        StepMove(direction=Direction.NEG_X),
+        StepMove(direction=Direction.POS_Y),
+        InteractMove(),
+        StepMove(direction=Direction.NEG_Y),
+        StepMove(direction=Direction.POS_X),
+        StepMove(direction=Direction.POS_Z),
+    ]
+    for move in solution:
+        assert state.status == GameStatus.IN_PROGRESS
+        state = apply_move(state, move).state
+    assert state.status == GameStatus.WON
+
+
+def test_level_02_gold_can_never_be_turned_onto_the_exit():
+    """It sits in the center room, which no layer turn moves."""
+    state = LEVELS["level-02"].build()
+    assert state.rooms["1,1,1"].room_type == RoomType.OBJECTIVE
+    for axis in Axis:
+        for layer in range(3):
+            assert rotate_layer(state, axis, layer, True).rooms["1,1,1"].room_type == RoomType.OBJECTIVE
+
+
+@pytest.mark.parametrize("level_id", list(LEVELS))
+def test_level_cannot_be_won_without_turning_a_layer(level_id):
+    """Exhaustive: explore every state reachable by stepping, waiting and grabbing."""
+    moves = [StepMove(direction=d) for d in Direction] + [WaitMove(), InteractMove()]
+
+    def key(state):
+        return state.player_position, state.has_objective, tuple(
+            (g.position, g.facing, g.route_index, g.detection) for g in state.guards
+        )
+
+    frontier = [LEVELS[level_id].build()]
+    seen = {key(frontier[0])}
+    while frontier:
+        state = frontier.pop()
+        for move in moves:
+            try:
+                after = apply_move(state, move).state
+            except InvalidMoveError:
+                continue
+            assert after.status != GameStatus.WON
+            if after.status == GameStatus.IN_PROGRESS and key(after) not in seen:
+                seen.add(key(after))
+                frontier.append(after)
+
+
+@pytest.mark.parametrize("level_id", list(LEVELS))
+def test_every_patrol_can_be_walked_from_the_start(level_id):
+    state = LEVELS[level_id].build()
+    for guard in state.guards:
+        assert guard.position == guard.patrol_route[0]
+        for here, there in zip(guard.patrol_route, guard.patrol_route[1:] + guard.patrol_route[:1]):
+            assert there in get_connections(state, here)

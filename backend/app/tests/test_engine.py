@@ -34,6 +34,15 @@ def test_step_through_an_aligned_door_moves_the_player_and_counts_the_turn():
     assert result.state.turn_count == 1
 
 
+def test_player_faces_the_way_they_step_but_not_when_climbing():
+    rooms = walled_rooms()
+    corridor(rooms, (0, 0, 0), (0, 0, 1), (0, 1, 1))
+    state = apply_move(make_state(rooms), StepMove(direction=Direction.POS_Z)).state
+    assert state.player_facing == Direction.POS_Z
+    state = apply_move(state, StepMove(direction=Direction.POS_Y)).state
+    assert state.player_facing == Direction.POS_Z
+
+
 def test_step_into_a_wall_is_rejected_and_leaves_state_untouched():
     state = make_state()
     with pytest.raises(InvalidMoveError):

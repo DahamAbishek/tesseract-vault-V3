@@ -91,7 +91,8 @@ export function anchorQuaternion(anchor: Direction): Quaternion {
 export const FLOOR_OFFSET = ROOM_SIZE / 2 - PANEL_THICKNESS
 
 // ---------------------------------------------------------------------------
-// Palette (GDD sec 3: desaturated base, saturated color spent only on state)
+// Palette (GDD sec 3: the vault itself stays desaturated, so people, gold and
+// guard state stand out against it)
 // ---------------------------------------------------------------------------
 
 export const PALETTE = {
@@ -99,11 +100,7 @@ export const PALETTE = {
   wall: '#5d6168',
   /** Door frames: lighter brushed-metal gray, so doors read against walls. */
   doorFrame: '#a3a7ad',
-  /** Player body: neutral off-white (no state accent: the player has no state). */
-  player: '#d9dadc',
-  /** Guard body base, under the emissive state accent. */
-  guardBody: '#3a3d42',
-  /** Dashed rotation-preview outline. */
+  /** Dashed rotation-preview outline, exit frame and the ring around the player. */
   highlight: '#eef1f5',
 } as const
 
@@ -118,12 +115,12 @@ export const ROOM_LIGHT: Record<RoomType, { color: string; intensity: number }> 
 }
 
 /**
- * Reserved state accents (GDD sec 3 / sec 7). These are the only fully
- * saturated colors in the scene.
+ * Reserved state accents (GDD sec 3 / sec 7). Suspicious is orange rather
+ * than amber to stay clear of the gold's yellow.
  */
 export const STATE_COLOR: Record<DetectionState, string> = {
   unaware: '#7f9cc4',
-  suspicious: '#ffb020',
+  suspicious: '#ff8a1f',
   alerted: '#ff3b30',
 }
 
@@ -144,4 +141,14 @@ export function layerCells(axis: Axis, index: number): Coordinate[] {
         if (isInLayer(cell, axis, index)) cells.push(cell)
       }
   return cells
+}
+
+/**
+ * Angle above the horizon (radians) that someone standing on `anchor` has to
+ * look to see along `facing`: 0 for level, a quarter turn for straight up.
+ */
+export function lookAngle(anchor: Direction, facing: Direction): number {
+  const up = DIRECTION_VECTOR[anchor].map((n) => -n)
+  const dot = DIRECTION_VECTOR[facing].reduce((sum, n, i) => sum + n * up[i], 0)
+  return (dot * Math.PI) / 2
 }

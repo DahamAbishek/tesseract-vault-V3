@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.models import VaultState
-from app.levels import level_01
+from app.levels import level_01, level_02
 
 
 @dataclass(frozen=True)
@@ -20,5 +20,6 @@ LEVELS: dict[str, LevelInfo] = {
     info.level_id: info
     for info in [
         LevelInfo("level-01", level_01.NAME, level_01.build),
+        LevelInfo("level-02", level_02.NAME, level_02.build),
     ]
 }

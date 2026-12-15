@@ -20,7 +20,13 @@ just a list of states.
 """
 from dataclasses import dataclass, field
 
-from app.core.matrix import direction_between, get_connections, neighbor_coordinate, rotate_layer
+from app.core.matrix import (
+    direction_between,
+    get_connections,
+    neighbor_coordinate,
+    opposite_direction,
+    rotate_layer,
+)
 from app.core.models import (
     Coordinate,
     DetectionState,
@@ -174,7 +180,11 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
             raise InvalidMoveError(blocked)
         target = neighbor_coordinate(state.player_position, move.direction)
         events.append(f"Player moved to {target}")
-        return state.model_copy(update={"player_position": target})
+        facing = state.player_facing
+        # Climbing through the floor or ceiling doesn't change which way they face.
+        if move.direction not in (state.player_anchor_face, opposite_direction(state.player_anchor_face)):
+            facing = move.direction
+        return state.model_copy(update={"player_position": target, "player_facing": facing})
 
     if isinstance(move, WaitMove):
         events.append("Player waited")
@@ -182,7 +192,7 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
 
     if isinstance(move, InteractMove):
         if can_interact(state):
-            events.append("Picked up the objective item")
+            events.append("Picked up the gold")
             return state.model_copy(update={"has_objective": True})
         raise InvalidMoveError("Nothing to interact with here")
 
@@ -210,7 +220,7 @@ def apply_move(state: VaultState, move: Move) -> TurnResult:
             return _finish(state.model_copy(update={"guards": alerted, "status": GameStatus.LOST}), after_action, events)
 
     if state.has_objective and state.player_position == state.exit_position:
-        events.append("Escaped with the objective: you win")
+        events.append("Escaped with the gold: you win")
         return _finish(state.model_copy(update={"status": GameStatus.WON}), after_action, events)
 
     # Guards move first, then look. Each guard looks at the post-move world.

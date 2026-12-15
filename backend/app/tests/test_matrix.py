@@ -98,6 +98,14 @@ def test_rotate_layer_moves_player_when_inside_the_layer():
     assert rotated.player_anchor_face == Direction.POS_Z
 
 
+def test_rotate_layer_turns_the_players_facing_with_the_room():
+    state = _fresh_state(player_position=(2, 2, 2), player_facing=Direction.POS_Y, player_anchor_face=Direction.NEG_X)
+    inside = rotate_layer(state, Axis.X, layer_index=2, clockwise=True)
+    outside = rotate_layer(state, Axis.X, layer_index=0, clockwise=True)
+    assert inside.player_facing == Direction.POS_Z
+    assert outside.player_facing == Direction.POS_Y
+
+
 def test_rotate_layer_leaves_player_alone_when_outside_the_layer():
     state = _fresh_state(player_position=(0, 1, 1), player_anchor_face=Direction.NEG_Y)
     rotated = rotate_layer(state, Axis.X, layer_index=2, clockwise=True)

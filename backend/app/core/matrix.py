@@ -107,7 +107,7 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
     What moves:
       - every room-cell whose coordinate sits in this layer, to its new position
       - each moved room's face data, reoriented onto its new directions
-      - the player's position + anchor face, if they're standing in this layer
+      - the player's position + anchor face + facing, if they're standing in this layer
       - each guard's position + anchor face + facing, if they're standing in this layer
 
     Everything outside the layer -- cells and occupants alike -- is untouched.
@@ -153,10 +153,15 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
             "facing": rotate_direction(guard.facing, axis, clockwise),
         }))
 
+    new_player_facing = state.player_facing
+    if state.player_position in moved:
+        new_player_facing = rotate_direction(new_player_facing, axis, clockwise)
+
     return state.model_copy(update={
         "rooms": new_rooms,
         "player_position": new_player_position,
         "player_anchor_face": new_player_anchor,
+        "player_facing": new_player_facing,
         "guards": new_guards,
     })
 
@@ -165,6 +170,10 @@ def neighbor_coordinate(coord: Coordinate, direction: Direction) -> Coordinate:
     """The cell one step from `coord` through face `direction`. May be off-grid."""
     dx, dy, dz = _DIRECTION_VECTOR[direction]
     return (coord[0] + dx, coord[1] + dy, coord[2] + dz)
+
+
+def opposite_direction(direction: Direction) -> Direction:
+    return _OPPOSITE_FACE[direction]
 
 
 def direction_between(src: Coordinate, dst: Coordinate) -> Direction:

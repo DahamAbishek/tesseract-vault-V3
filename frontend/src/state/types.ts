@@ -55,6 +55,8 @@ export interface VaultState {
   rooms: Record<string, Room>
   player_position: Coordinate
   player_anchor_face: Direction
+  /** Which way the player looks. Never into the floor or ceiling. */
+  player_facing: Direction
   guards: Guard[]
   turn_count: number
   /** Entrance/Exit: fixed to the outer shell, never rotates (GDD sec 5). */

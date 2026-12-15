@@ -35,7 +35,8 @@
 .hud .panel h2 { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 
 .goal { color: var(--muted); }
-.status-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.status-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.status-row span { margin-right: auto; }
 .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .layer-grid { display: grid; grid-template-columns: 16px repeat(3, 1fr); gap: 6px; align-items: center; }
 .axis-name { color: var(--muted); }
@@ -70,8 +71,9 @@ kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
 .symbol { display: inline-block; width: 18px; color: var(--text); font-weight: 700; text-align: center; }
 /* Same accents as STATE_COLOR in scene/vaultLayout.ts. */
 .unaware { color: #7f9cc4; }
-.suspicious { color: #ffb020; }
+.suspicious { color: #ff8a1f; }
 .alerted { color: #ff3b30; }
+.gold { color: #ffc22e; }
 .hud .log { min-height: 60px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .log li + li { color: var(--muted); }
 
@@ -92,6 +94,51 @@ kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
 .overlay h2 { margin-bottom: 6px; font-size: 22px; font-weight: 600; }
 .overlay pre { margin-top: 12px; padding: 8px; overflow-x: auto; background: #0b0d12; border-radius: 4px; font-size: 12px; text-align: left; }
 .primary { margin-top: 16px; padding: 8px 18px; }
+
+.overlay-buttons { display: flex; justify-content: center; gap: 8px; }
+
+/* Let the cheer or the arrest play out before covering it. */
+@media (prefers-reduced-motion: no-preference) {
+  .after-scene { animation: appear 0.25s 1.1s both; }
+}
+@keyframes appear {
+  from { opacity: 0; visibility: hidden; }
+}
+
+.picker {
+  width: min(340px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 20px;
+  color: var(--text);
+  background: #14161b;
+  border: 1px solid #4a4f59;
+  border-radius: 6px;
+  font: inherit;
+  pointer-events: auto;
+}
+.picker::backdrop { background: rgb(6 7 10 / 0.6); }
+.picker header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.picker h2 { font-size: 18px; font-weight: 600; }
+.hud .picker ol { display: grid; gap: 6px; list-style: none; }
+.level {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  color: var(--text);
+  background: #2a2d34;
+  border: 1px solid #4a4f59;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.level:hover { background: #393d46; }
+.level:focus-visible { outline: 2px solid #eef1f5; outline-offset: 2px; }
+.level[aria-current='true'] { border-color: #eef1f5; }
+.level small { color: var(--muted); font-size: 12px; }
 
 /* Label pinned to the exit in 3D space (scene/ExitMarker.tsx). */
 .exit-label {
