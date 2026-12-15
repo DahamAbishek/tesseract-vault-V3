@@ -9,7 +9,7 @@ import { create } from 'zustand'
 import { prefersReducedMotion } from '../motion'
 import { coordToKey } from './types'
 import { ApiError, createGame, fetchGame, listLevels, sendMove } from '../api/vaultApi'
-import type { Axis, Direction, GameResponse, LevelSummary, Move, RotateMove, VaultState } from './types'
+import type { Axis, Coordinate, Direction, GameResponse, LevelSummary, Move, RotateMove, VaultState } from './types'
 
 /** One of the 9 turnable layers (GDD sec 4). */
 export interface Layer {
@@ -52,12 +52,20 @@ interface VaultStore {
   finishTween: (tween: Tween) => void
   legalSteps: Direction[]
   canInteract: boolean
+  /** Pairs of rooms joined by an open doorway. */
+  openDoorways: [Coordinate, Coordinate][]
+  /** Cells each guard can see, by guard_id. */
+  guardSight: Record<string, Coordinate[]>
   /** Newest first. */
   log: LogEntry[]
 
   /** Layer outlined as "about to rotate" (GDD sec 3). */
   selectedLayer: Layer | null
   selectLayer: (layer: Layer | null) => void
+
+  /** Fade out every floor but the player's. */
+  floorOnly: boolean
+  toggleFloorOnly: () => void
 
   /** Rejoin the current game if there is one, otherwise start the first level. */
   connect: () => Promise<void>
@@ -113,6 +121,8 @@ function fromResponse(game: GameResponse) {
     tween: null,
     legalSteps: game.legal_steps,
     canInteract: game.can_interact,
+    openDoorways: game.open_doorways,
+    guardSight: game.guard_sight,
   }
 }
 
@@ -147,6 +157,8 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     if (move.action === 'rotate') await playTween(before, { kind: 'rotate', move, target: middle })
     if (move.action === 'step') await playTween(before, { kind: 'step', target: middle })
     if (move.action === 'interact') await playTween(before, { kind: 'grab', target: middle })
+    // Doors and sight belong to the new state, and nothing the guards do moves a door.
+    set({ openDoorways: game.open_doorways, guardSight: game.guard_sight })
     if (guardsMoved(middle, game.state)) await playTween(middle, { kind: 'guards', target: game.state })
   }
 
@@ -209,6 +221,10 @@ export const useVaultStore = create<VaultStore>()((set, get) => {
     },
     legalSteps: [],
     canInteract: false,
+    openDoorways: [],
+    guardSight: {},
+    floorOnly: false,
+    toggleFloorOnly: () => set({ floorOnly: !get().floorOnly }),
     log: [],
     selectedLayer: null,
 

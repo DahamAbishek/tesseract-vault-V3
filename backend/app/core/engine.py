@@ -24,7 +24,6 @@ from app.core.matrix import (
     direction_between,
     get_connections,
     neighbor_coordinate,
-    opposite_direction,
     rotate_layer,
 )
 from app.core.models import (
@@ -100,6 +99,11 @@ def _update_detection(state: VaultState, guard: Guard) -> DetectionState:
     if guard.detection == DetectionState.SUSPICIOUS:
         return DetectionState.UNAWARE
     return guard.detection
+
+
+def guard_sight(state: VaultState) -> dict[str, list[Coordinate]]:
+    """The cells each guard can see right now, by guard_id, for clients to show."""
+    return {guard.guard_id: sorted(visible_cells(state, guard)) for guard in state.guards}
 
 
 # --- guard movement ------------------------------------------------------------
@@ -182,7 +186,7 @@ def _apply_player_action(state: VaultState, move: Move, events: list[str]) -> Va
         events.append(f"Player moved to {target}")
         facing = state.player_facing
         # Climbing through the floor or ceiling doesn't change which way they face.
-        if move.direction not in (state.player_anchor_face, opposite_direction(state.player_anchor_face)):
+        if move.direction not in (Direction.POS_Y, Direction.NEG_Y):
             facing = move.direction
         return state.model_copy(update={"player_position": target, "player_facing": facing})
 

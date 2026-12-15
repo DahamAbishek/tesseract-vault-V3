@@ -5,9 +5,8 @@ import { Vector3 } from 'three'
 import type { Group } from 'three'
 import type { Coordinate } from '../state/types'
 import type { Tween } from '../state/useVaultStore'
+import { easeInOut } from '../motion'
 import { DIRECTION_VECTOR, coordToWorld, isInLayer } from './vaultLayout'
-
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
 
 interface TurnMotionProps {
   tween: Tween | null

@@ -77,3 +77,13 @@ def test_full_game_to_a_win_then_409():
         assert response.status_code == 200, response.text
     assert response.json()["state"]["status"] == "won"
     assert client.post(f"/games/{game_id}/moves", json={"action": "wait"}).status_code == 409
+
+
+def test_response_says_which_doors_are_open_and_what_guards_see():
+    game = client.post("/games", json={"level_id": "level-01"}).json()
+    state = game["state"]
+    joined = [other for pair in game["open_doorways"] for other in pair if state["player_position"] in pair]
+    assert len(joined) // 2 == len(game["legal_steps"])
+    assert len({tuple(map(tuple, pair)) for pair in game["open_doorways"]}) == len(game["open_doorways"])
+    for guard in state["guards"]:
+        assert guard["position"] in game["guard_sight"][guard["guard_id"]]

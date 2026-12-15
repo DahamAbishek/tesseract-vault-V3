@@ -80,6 +80,28 @@ def test_level_02_known_solution_wins():
     assert state.status == GameStatus.WON
 
 
+def test_level_03_known_solution_wins():
+    """The 11-turn solution the layout was chosen for. The last move rides a layer onto the exit."""
+    state = LEVELS["level-03"].build()
+    solution = [
+        StepMove(direction=Direction.POS_Z),
+        StepMove(direction=Direction.POS_Z),
+        RotateMove(axis=Axis.Z, layer_index=1, clockwise=False),
+        StepMove(direction=Direction.NEG_Z),
+        StepMove(direction=Direction.NEG_X),
+        StepMove(direction=Direction.NEG_Y),
+        InteractMove(),
+        StepMove(direction=Direction.POS_Y),
+        StepMove(direction=Direction.POS_X),
+        StepMove(direction=Direction.POS_Z),
+        RotateMove(axis=Axis.X, layer_index=2, clockwise=False),
+    ]
+    for move in solution:
+        assert state.status == GameStatus.IN_PROGRESS
+        state = apply_move(state, move).state
+    assert state.status == GameStatus.WON
+
+
 def test_level_02_gold_can_never_be_turned_onto_the_exit():
     """It sits in the center room, which no layer turn moves."""
     state = LEVELS["level-02"].build()

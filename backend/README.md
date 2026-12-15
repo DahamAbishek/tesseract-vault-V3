@@ -26,7 +26,7 @@ The server owns all game state; clients only send moves. Games live in memory, s
 | Route | What it does |
 | --- | --- |
 | `GET /levels` | List levels (`level_id`, `name`) |
-| `POST /games` `{"level_id": "level-01"}` | Start a game, returns `{game_id, level_id, state, events, legal_steps, can_interact}` |
+| `POST /games` `{"level_id": "level-01"}` | Start a game, returns `{game_id, level_id, state, events, legal_steps, can_interact, open_doorways, guard_sight}` |
 | `GET /games/{game_id}` | Current state |
 | `POST /games/{game_id}/moves` | Play one turn, returns the same shape with the new state and an `events` log |
 
@@ -48,6 +48,8 @@ An illegal move returns 400 and uses no turn. A move after the game ends returns
 3. Standing on the exit while carrying the objective wins, before guards act.
 4. Each guard takes one patrol step (pathing back to its route if a rotation carried it off), then looks: its own room plus the room through an aligned door it's facing. Seen = one level up (Unaware → Suspicious → Alerted); out of sight, Suspicious cools to Unaware.
 5. Any guard Alerted = loss.
+
+A turn carries the people in its layer along with their rooms, but they stay upright: gravity always points down (world -y). A guard's line of sight does turn with the room, so it can end up looking through a hatch in the floor or ceiling.
 
 ## Test
 

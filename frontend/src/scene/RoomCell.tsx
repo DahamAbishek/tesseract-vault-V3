@@ -1,39 +1,59 @@
-import type { Vector3Tuple } from 'three'
-import type { Direction, Room } from '../state/types'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
+import { MathUtils } from 'three'
+import type { Group, Mesh, ShaderMaterial, Vector3Tuple } from 'three'
+import type { Direction, FaceType, Room } from '../state/types'
 import { RoomFace } from './RoomFace'
-import { ROOM_LIGHT } from './vaultLayout'
+import { createRoomMaterial } from './roomMaterial'
+import { PadlockIcon } from './StateIcon'
+import { ROOM_PITCH } from './vaultLayout'
+
+/** How visible a room is while the view is limited to another floor. */
+const GHOST = 0.1
 
 interface RoomCellProps {
   room: Room
   /** World-space center of this cell (from vaultLayout.coordToWorld). */
   position: Vector3Tuple
+  /** Faces whose door leads into the next room right now. */
+  openFaces: ReadonlySet<Direction>
+  /** Faded out, because the view is limited to another floor. */
+  ghost: boolean
 }
 
-/**
- * One room-cell: its 6 faces plus a single warm practical light.
- *
- * Lighting follows GDD sec 3: one point light per room with real
- * (inverse-square) falloff, kept short-range so each room reads as its own
- * pool of light. That reinforces the cell structure the mechanic is built
- * on. Shadows stay off: 27 shadow-casting point lights would cost far more
- * than they add here.
- */
-export function RoomCell({ room, position }: RoomCellProps) {
-  const light = ROOM_LIGHT[room.room_type]
+/** One room-cell: its 6 faces, plus a padlock if it can't be entered. */
+export function RoomCell({ room, position, openFaces, ghost }: RoomCellProps) {
+  const faces = useRef<Group>(null)
+  const material = useMemo(() => createRoomMaterial(ROOM_PITCH), [])
+  useEffect(() => () => material.dispose(), [material])
+
+  useFrame((_, delta) => {
+    // All the faces share one material.
+    const face = faces.current?.children[0] as Mesh<never, ShaderMaterial> | undefined
+    if (!face) return
+    const presence = face.material.uniforms.uPresence
+    presence.value = MathUtils.damp(presence.value, ghost ? GHOST : 1, 10, delta)
+  })
 
   return (
     <group position={position}>
-      {(Object.entries(room.faces) as [Direction, Room['faces'][Direction]][]).map(
-        ([direction, type]) => (
-          <RoomFace key={direction} direction={direction} type={type} />
-        ),
+      <group ref={faces}>
+        {(Object.entries(room.faces) as [Direction, FaceType][]).map(([direction, type]) => (
+          <RoomFace
+            key={direction}
+            direction={direction}
+            type={type}
+            open={openFaces.has(direction)}
+            material={material}
+          />
+        ))}
+      </group>
+      {room.locked && !ghost && (
+        <Billboard>
+          <PadlockIcon />
+        </Billboard>
       )}
-      <pointLight
-        color={light.color}
-        intensity={light.intensity}
-        distance={1.4}
-        decay={2}
-      />
     </group>
   )
 }

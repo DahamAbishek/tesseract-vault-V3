@@ -46,7 +46,7 @@ def set_type(rooms: dict[str, Room], coord: Coordinate, room_type: RoomType, loc
 
 def guard(guard_id: str = "g", position: Coordinate = (2, 2, 2), facing: Direction = Direction.NEG_X,
           route: list[Coordinate] | None = None) -> Guard:
-    return Guard(guard_id=guard_id, position=position, anchor_face=Direction.NEG_Y, facing=facing,
+    return Guard(guard_id=guard_id, position=position, facing=facing,
                  patrol_route=route or [])
 
 
@@ -55,7 +55,6 @@ def make_state(rooms: dict[str, Room] | None = None, player: Coordinate = (0, 0,
     fields = dict(
         rooms=rooms or walled_rooms(),
         player_position=player,
-        player_anchor_face=Direction.NEG_Y,
         guards=guards or [],
         exit_position=(0, 0, 0),
         exit_face=Direction.NEG_X,

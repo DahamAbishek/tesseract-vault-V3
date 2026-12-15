@@ -16,8 +16,17 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app.core.engine import GameOverError, InvalidMoveError, TurnResult, apply_move, can_interact, legal_steps
-from app.core.models import Direction, Move, VaultState
+from app.core.engine import (
+    GameOverError,
+    InvalidMoveError,
+    TurnResult,
+    apply_move,
+    can_interact,
+    guard_sight,
+    legal_steps,
+)
+from app.core.matrix import open_doorways
+from app.core.models import Coordinate, Direction, Move, VaultState
 from app.levels import LEVELS
 from app.sessions import GameSession, SessionStore
 
@@ -60,6 +69,10 @@ class GameResponse(BaseModel):
     # without computing door connectivity themselves.
     legal_steps: list[Direction]
     can_interact: bool
+    # What the rules make of `state`, so clients can show which doors lead
+    # somewhere and which rooms are being watched.
+    open_doorways: list[tuple[Coordinate, Coordinate]]
+    guard_sight: dict[str, list[Coordinate]]
 
 
 def _response(session: GameSession, turn: TurnResult | None = None) -> GameResponse:
@@ -71,6 +84,8 @@ def _response(session: GameSession, turn: TurnResult | None = None) -> GameRespo
         after_action=turn.after_action if turn else None,
         legal_steps=legal_steps(session.state),
         can_interact=can_interact(session.state),
+        open_doorways=open_doorways(session.state),
+        guard_sight=guard_sight(session.state),
     )
 
 

@@ -41,7 +41,6 @@ export type GameStatus = 'in_progress' | 'won' | 'lost'
 export interface Guard {
   guard_id: string
   position: Coordinate
-  anchor_face: Direction
   /** Direction the guard is looking (graph-based vision, GDD sec 7). */
   facing: Direction
   /** Waypoints in world positions; fewer than 2 = stationary sentry. */
@@ -54,8 +53,7 @@ export interface VaultState {
   /** Keyed "x,y,z" (e.g. "1,1,1"); all 27 keys present. */
   rooms: Record<string, Room>
   player_position: Coordinate
-  player_anchor_face: Direction
-  /** Which way the player looks. Never into the floor or ceiling. */
+  /** Which way the player looks. Always horizontal. */
   player_facing: Direction
   guards: Guard[]
   turn_count: number
@@ -119,4 +117,8 @@ export interface GameResponse {
   /** Directions with an open, unlocked door right now, decided by the backend. */
   legal_steps: Direction[]
   can_interact: boolean
+  /** Pairs of rooms joined by an open doorway right now, each pair once. */
+  open_doorways: [Coordinate, Coordinate][]
+  /** Cells each guard can see right now, by guard_id. Includes its own room. */
+  guard_sight: Record<string, Coordinate[]>
 }

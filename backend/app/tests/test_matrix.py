@@ -3,6 +3,8 @@ Test suite for core/matrix.py -- the rotation transform is the highest-risk
 piece of logic in the project, so this is where correctness gets proven,
 not just asserted.
 """
+import pytest
+
 from app.core.matrix import _rotate_vector_90, get_connections, rotate_coordinate, rotate_direction, rotate_layer
 from app.core.models import Axis, Direction, FaceType, Room, RoomType, VaultState, key_to_coord
 
@@ -17,7 +19,6 @@ def _fresh_state(**overrides) -> VaultState:
     defaults = dict(
         rooms=rooms,
         player_position=(1, 1, 1),
-        player_anchor_face=Direction.NEG_Y,
         guards=[],
     )
     defaults.update(overrides)
@@ -67,7 +68,7 @@ def test_clockwise_and_counterclockwise_are_inverses():
     assert back == coord
 
 
-# --- face / anchor direction -------------------------------------------------
+# --- face direction ----------------------------------------------------------
 
 def test_rotate_direction_up_becomes_forward_around_x():
     assert rotate_direction(Direction.POS_Y, Axis.X, clockwise=True) == Direction.POS_Z
@@ -92,25 +93,32 @@ def test_rotate_layer_leaves_untouched_layers_alone():
 
 
 def test_rotate_layer_moves_player_when_inside_the_layer():
-    state = _fresh_state(player_position=(2, 2, 2), player_anchor_face=Direction.POS_Y)
+    state = _fresh_state(player_position=(2, 2, 2))
     rotated = rotate_layer(state, Axis.X, layer_index=2, clockwise=True)
     assert rotated.player_position == (2, 0, 2)
-    assert rotated.player_anchor_face == Direction.POS_Z
 
 
 def test_rotate_layer_turns_the_players_facing_with_the_room():
-    state = _fresh_state(player_position=(2, 2, 2), player_facing=Direction.POS_Y, player_anchor_face=Direction.NEG_X)
-    inside = rotate_layer(state, Axis.X, layer_index=2, clockwise=True)
-    outside = rotate_layer(state, Axis.X, layer_index=0, clockwise=True)
-    assert inside.player_facing == Direction.POS_Z
-    assert outside.player_facing == Direction.POS_Y
+    state = _fresh_state(player_position=(2, 2, 2), player_facing=Direction.POS_X)
+    inside = rotate_layer(state, Axis.Y, layer_index=2, clockwise=True)
+    outside = rotate_layer(state, Axis.Y, layer_index=0, clockwise=True)
+    assert inside.player_facing == Direction.NEG_Z
+    assert outside.player_facing == Direction.POS_X
+
+
+@pytest.mark.parametrize("axis", list(Axis))
+@pytest.mark.parametrize("clockwise", [True, False])
+@pytest.mark.parametrize("facing", [Direction.POS_X, Direction.NEG_X, Direction.POS_Z, Direction.NEG_Z])
+def test_player_never_faces_the_floor_or_ceiling_after_a_turn(axis, clockwise, facing):
+    state = _fresh_state(player_position=(2, 2, 2), player_facing=facing)
+    rotated = rotate_layer(state, axis, layer_index=2, clockwise=clockwise)
+    assert rotated.player_facing not in (Direction.POS_Y, Direction.NEG_Y)
 
 
 def test_rotate_layer_leaves_player_alone_when_outside_the_layer():
-    state = _fresh_state(player_position=(0, 1, 1), player_anchor_face=Direction.NEG_Y)
+    state = _fresh_state(player_position=(0, 1, 1))
     rotated = rotate_layer(state, Axis.X, layer_index=2, clockwise=True)
     assert rotated.player_position == (0, 1, 1)
-    assert rotated.player_anchor_face == Direction.NEG_Y
 
 
 def test_rotate_layer_carries_door_faces_to_their_new_orientation():
@@ -127,14 +135,14 @@ def test_rotate_layer_carries_door_faces_to_their_new_orientation():
 
 
 def test_rotate_layer_clockwise_then_counterclockwise_is_identity():
-    state = _fresh_state(player_position=(2, 2, 0), player_anchor_face=Direction.POS_X)
+    state = _fresh_state(player_position=(2, 2, 0))
     forward = rotate_layer(state, Axis.Z, layer_index=0, clockwise=True)
     back = rotate_layer(forward, Axis.Z, layer_index=0, clockwise=False)
     assert back == state
 
 
 def test_four_layer_rotations_return_to_the_original_state():
-    state = _fresh_state(player_position=(2, 0, 1), player_anchor_face=Direction.NEG_Y)
+    state = _fresh_state(player_position=(2, 0, 1))
     rotated = state
     for _ in range(4):
         rotated = rotate_layer(rotated, Axis.Y, layer_index=0, clockwise=True)

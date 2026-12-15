@@ -1,21 +1,28 @@
 import { useMemo } from 'react'
 import { coordToKey, keyToCoord } from '../state/types'
-import type { Coordinate, VaultState } from '../state/types'
+import type { Coordinate, DetectionState, Direction, VaultState } from '../state/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { Boy } from './characters/Boy'
 import type { Pose } from './characters/Person'
 import { PoliceOfficer } from './characters/PoliceOfficer'
 import { ExitMarker } from './ExitMarker'
 import { FloatingGold } from './FloatingGold'
+import { FloorLabels } from './FloorLabels'
+import { FloorMark } from './FloorMark'
+import { Passage } from './Passage'
 import { RoomCell } from './RoomCell'
 import { RotationHighlight } from './RotationHighlight'
+import { SightLine } from './SightLine'
 import { Standing } from './Standing'
 import { PlayerIcon, StateIcon } from './StateIcon'
 import { TurnMotion } from './TurnMotion'
 import { useTweenClock } from './useTweenClock'
-import { PALETTE, STATE_COLOR, coordToWorld, isInLayer, layerCells, lookAngle } from './vaultLayout'
+import { PALETTE, STATE_COLOR, coordToWorld, directionBetween, isInLayer, layerCells, lookAngle } from './vaultLayout'
 
 const sameCell = (a: Coordinate, b: Coordinate) => coordToKey(a) === coordToKey(b)
+
+const ALARM: DetectionState[] = ['unaware', 'suspicious', 'alerted']
+const NO_FACES: ReadonlySet<Direction> = new Set()
 
 /** Which side to stand on so a guard and the player don't overlap when they meet. */
 const guardSide = (state: VaultState, i: number) =>
@@ -38,11 +45,28 @@ export function Vault() {
   const vault = useVaultStore((s) => s.vault)
   const tween = useVaultStore((s) => s.tween)
   const selectedLayer = useVaultStore((s) => s.selectedLayer)
+  const openDoorways = useVaultStore((s) => s.openDoorways)
+  const guardSight = useVaultStore((s) => s.guardSight)
+  const legalSteps = useVaultStore((s) => s.legalSteps)
+  const floorOnly = useVaultStore((s) => s.floorOnly)
   const progress = useTweenClock(tween)
   const highlightedCells = useMemo(
     () => (selectedLayer ? layerCells(selectedLayer.axis, selectedLayer.index) : []),
     [selectedLayer],
   )
+
+  const openFaces = useMemo(() => {
+    const faces = new Map<string, Set<Direction>>()
+    const add = (from: Coordinate, to: Coordinate) => {
+      const key = coordToKey(from)
+      faces.set(key, (faces.get(key) ?? new Set()).add(directionBetween(from, to)))
+    }
+    for (const [a, b] of openDoorways) {
+      add(a, b)
+      add(b, a)
+    }
+    return faces
+  }, [openDoorways])
 
   if (!vault) return null
 
@@ -59,6 +83,19 @@ export function Vault() {
     selectedLayer?.axis === tween.move.axis &&
     selectedLayer.index === tween.move.layer_index
 
+  const turning = tween?.kind === 'rotate'
+  const floor = vault.player_position[1]
+  // A turning layer mixes floors, so everything shows until it stops.
+  const isGhost = (...cells: Coordinate[]) => floorOnly && !turning && cells.every((cell) => cell[1] !== floor)
+
+  /** The most alarmed guard who can see a cell decides its mark. */
+  const watcher = (cell: Coordinate) =>
+    vault.guards
+      .filter((guard) => guardSight[guard.guard_id]?.some((seen) => sameCell(seen, cell)))
+      .sort((a, b) => ALARM.indexOf(b.detection) - ALARM.indexOf(a.detection))[0]
+  const spotter = vault.guards.find((guard) => guard.detection !== 'unaware')
+  const playerAccent = spotter ? STATE_COLOR[spotter.detection] : PALETTE.highlight
+
   let playerPose: Pose = 'idle'
   if (vault.status === 'lost') playerPose = 'caught'
   else if (vault.status === 'won' || tween?.kind === 'grab') playerPose = 'cheer'
@@ -67,18 +104,53 @@ export function Vault() {
 
   return (
     <group>
-      {/* Very dim sky/ground fill so the outer shell isn't pitch black from
-          outside. The per-room practical lights stay the dominant source. */}
-      <hemisphereLight args={['#8a93a3', '#1a1c20', 0.25]} />
-
       {rooms.map(([key, room]) => {
         const cell = keyToCoord(key)
         return (
           <TurnMotion key={key} {...motion} cell={cell}>
-            <RoomCell room={room} position={coordToWorld(cell)} />
+            <RoomCell
+              room={room}
+              position={coordToWorld(cell)}
+              openFaces={openFaces.get(key) ?? NO_FACES}
+              ghost={isGhost(cell)}
+            />
           </TurnMotion>
         )
       })}
+
+      {openDoorways.map(([a, b]) => {
+        const exit = sameCell(a, vault.player_position) ? b : sameCell(b, vault.player_position) ? a : null
+        return (
+          <Passage
+            key={`${coordToKey(a)} ${coordToKey(b)}`}
+            from={a}
+            to={b}
+            usable={!tween && exit !== null && legalSteps.includes(directionBetween(vault.player_position, exit))}
+            hidden={turning}
+            ghost={isGhost(a, b)}
+          />
+        )
+      })}
+
+      {rooms.map(([key]) => {
+        const cell = keyToCoord(key)
+        const seenBy = turning || isGhost(cell) ? undefined : watcher(cell)
+        return <FloorMark key={key} cell={cell} color={seenBy ? STATE_COLOR[seenBy.detection] : null} />
+      })}
+
+      <FloorLabels current={floor} />
+
+      {!tween &&
+        vault.guards
+          .filter((guard) => guard.detection !== 'unaware')
+          .map((guard) => (
+            <SightLine
+              key={guard.guard_id}
+              from={guard.position}
+              to={vault.player_position}
+              color={STATE_COLOR[guard.detection]}
+            />
+          ))}
 
       <ExitMarker position={vault.exit_position} face={vault.exit_face} />
 
@@ -87,7 +159,7 @@ export function Vault() {
           <FloatingGold
             position={objectiveCell}
             playerHere={sameCell(objectiveCell, vault.player_position)}
-            grabbedFrom={tween?.kind === 'grab' ? vault.player_anchor_face : undefined}
+            grabbed={tween?.kind === 'grab'}
             progress={progress}
           />
         </TurnMotion>
@@ -100,14 +172,14 @@ export function Vault() {
       >
         <Standing
           position={vault.player_position}
-          anchorFace={vault.player_anchor_face}
           facing={vault.player_facing}
-          nextFacing={tween?.kind === 'step' ? next.player_facing : undefined}
+          nextFacing={next.player_facing}
+          riding={isRiding(vault.player_position)}
           side={playerSide(vault)}
-          nextSide={tween && tween.kind !== 'rotate' ? playerSide(next) : undefined}
+          nextSide={playerSide(next)}
           progress={progress}
-          ring={PALETTE.highlight}
-          icon={<PlayerIcon />}
+          ring={playerAccent}
+          icon={<PlayerIcon color={playerAccent} />}
           carrying={vault.has_objective}
         >
           <Boy pose={playerPose} progress={progress} hasGold={vault.has_objective} />
@@ -116,19 +188,20 @@ export function Vault() {
 
       {vault.guards.map((guard, i) => {
         const accent = STATE_COLOR[guard.detection]
-        const target = tween?.kind === 'guards' ? next.guards[i] : guard
+        const target = next.guards[i]
+        const riding = isRiding(guard.position)
         let pose: Pose = 'idle'
-        if (!sameCell(target.position, guard.position)) pose = 'walk'
-        else if (isRiding(guard.position)) pose = 'ride'
+        if (riding) pose = 'ride'
+        else if (!sameCell(target.position, guard.position)) pose = 'walk'
         return (
           <TurnMotion key={guard.guard_id} {...motion} cell={guard.position} destination={target.position}>
             <Standing
               position={guard.position}
-              anchorFace={guard.anchor_face}
               facing={guard.facing}
               nextFacing={target.facing}
+              riding={riding}
               side={guardSide(vault, i)}
-              nextSide={tween && tween.kind !== 'rotate' ? guardSide(next, i) : undefined}
+              nextSide={guardSide(next, i)}
               progress={progress}
               ring={accent}
               icon={<StateIcon state={guard.detection} color={accent} />}
@@ -137,7 +210,8 @@ export function Vault() {
                 pose={pose}
                 progress={progress}
                 accent={accent}
-                aim={lookAngle(guard.anchor_face, target.facing)}
+                aim={lookAngle(target.facing)}
+                seesFar={(guardSight[guard.guard_id]?.length ?? 0) > 1}
               />
             </Standing>
           </TurnMotion>

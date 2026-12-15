@@ -1,5 +1,16 @@
+import { useRef } from 'react'
 import type { RefObject } from 'react'
-import { AdditiveBlending, BoxGeometry, CapsuleGeometry, CylinderGeometry, DoubleSide, SphereGeometry } from 'three'
+import { useFrame } from '@react-three/fiber'
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  CapsuleGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  MathUtils,
+  SphereGeometry,
+} from 'three'
+import type { Mesh } from 'three'
 import { Model } from './Model'
 import { buildModel } from './buildModel'
 import { Person } from './Person'
@@ -9,7 +20,9 @@ import { buildPerson } from './personModel'
 const NAVY = '#2c4272'
 const DARK = '#161a24'
 const BRASS = '#d9b45a'
-const BEAM_LENGTH = 0.42
+/** The beam stops at the room's wall, or reaches into the next room if the guard can see into it. */
+const SHORT_BEAM = 0.34
+const LONG_BEAM = 1.25
 
 const OFFICER = buildPerson({
   skin: '#dba57e',
@@ -38,6 +51,9 @@ const FLASHLIGHT = buildModel([
   { geometry: new CylinderGeometry(0.016, 0.024, 0.08, 14), color: '#4b505c', shine: 0.4, position: [0, -0.03, 0] },
 ])
 
+/** One unit long from the lens at the origin; scaled to the length needed. */
+const BEAM = new CylinderGeometry(0.022, 0.16, 1, 28, 1, true).translate(0, -0.5, 0)
+
 interface PoliceOfficerProps {
   pose: Pose
   progress: RefObject<number>
@@ -45,10 +61,12 @@ interface PoliceOfficerProps {
   accent: string
   /** Up/down angle of the flashlight in radians; 0 is straight ahead. */
   aim: number
+  /** The guard can see into the next room, as decided by the backend. */
+  seesFar: boolean
 }
 
 /** A guard: navy uniform, peaked cap, and a flashlight pointing where they look. */
-export function PoliceOfficer({ pose, progress, accent, aim }: PoliceOfficerProps) {
+export function PoliceOfficer({ pose, progress, accent, aim, seesFar }: PoliceOfficerProps) {
   return (
     <Person
       model={OFFICER}
@@ -56,22 +74,23 @@ export function PoliceOfficer({ pose, progress, accent, aim }: PoliceOfficerProp
       pose={pose}
       progress={progress}
       aim={aim}
-      inHand={<Flashlight color={accent} />}
+      inHand={<Flashlight color={accent} seesFar={seesFar} />}
     />
   )
 }
 
-/**
- * Points along the arm (-y). The beam shows which way a guard is looking.
- * What they can actually see is the backend's call, so it ends at about the
- * room's edge instead of suggesting how far that is.
- */
-function Flashlight({ color }: { color: string }) {
+/** Points along the arm (-y), showing which way a guard is looking and how far. */
+function Flashlight({ color, seesFar }: { color: string; seesFar: boolean }) {
+  const beam = useRef<Mesh>(null)
+
+  useFrame((_, delta) => {
+    if (beam.current) beam.current.scale.y = MathUtils.damp(beam.current.scale.y, seesFar ? LONG_BEAM : SHORT_BEAM, 12, delta)
+  })
+
   return (
     <>
       <Model geometry={FLASHLIGHT} />
-      <mesh position={[0, -0.07 - BEAM_LENGTH / 2, 0]} renderOrder={6}>
-        <cylinderGeometry args={[0.022, 0.15, BEAM_LENGTH, 28, 1, true]} />
+      <mesh ref={beam} geometry={BEAM} dispose={null} position={[0, -0.07, 0]} scale-y={SHORT_BEAM} renderOrder={6}>
         <meshBasicMaterial
           color={color}
           toneMapped={false}

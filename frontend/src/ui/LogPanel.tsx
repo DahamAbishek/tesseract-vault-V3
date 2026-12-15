@@ -12,6 +12,10 @@ export function LogPanel() {
         <li><span className="symbol unaware">○</span> Guard, unaware</li>
         <li><span className="symbol suspicious">▲</span> Guard, suspicious</li>
         <li><span className="symbol alerted">!</span> Guard, alerted</li>
+        <li><span className="swatch usable" /> Door you can use now</li>
+        <li><span className="swatch passage" /> Open door</li>
+        <li><span className="swatch shut">✕</span> Shut door</li>
+        <li><span className="swatch watched" /> Room a guard can see</li>
       </ul>
       <ol className="log" aria-live="polite">
         {log.slice(0, 5).map((entry) => (

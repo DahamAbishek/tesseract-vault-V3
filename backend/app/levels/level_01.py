@@ -50,20 +50,18 @@ def build() -> VaultState:
         "2,2,2": room(E, "-x -z -y"),
     }
 
-    floor = Direction.NEG_Y
     guards = [
-        Guard(guard_id="guard-a", position=(1, 0, 1), anchor_face=floor, facing=Direction.POS_Z,
+        Guard(guard_id="guard-a", position=(1, 0, 1), facing=Direction.POS_Z,
               patrol_route=[(1, 0, 1), (1, 0, 2)]),
-        Guard(guard_id="guard-b", position=(2, 1, 1), anchor_face=floor, facing=Direction.POS_Z,
+        Guard(guard_id="guard-b", position=(2, 1, 1), facing=Direction.POS_Z,
               patrol_route=[(2, 1, 1), (2, 1, 2)]),
-        Guard(guard_id="guard-c", position=(1, 2, 1), anchor_face=floor, facing=Direction.NEG_Z,
+        Guard(guard_id="guard-c", position=(1, 2, 1), facing=Direction.NEG_Z,
               patrol_route=[(1, 2, 1), (1, 2, 0)]),
     ]
 
     return VaultState(
         rooms=rooms,
         player_position=(0, 0, 0),
-        player_anchor_face=floor,
         guards=guards,
         exit_position=(0, 0, 0),
         exit_face=Direction.NEG_X,

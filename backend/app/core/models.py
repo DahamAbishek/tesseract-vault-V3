@@ -81,8 +81,8 @@ class Guard(BaseModel):
     """
     A patrolling guard (GDD sec 7).
 
-    `position`, `anchor_face` and `facing` are physical: a rotation of the
-    guard's layer carries all three (matrix.rotate_layer). `patrol_route`
+    `position` and `facing` are physical: a rotation of the guard's layer
+    carries both (matrix.rotate_layer). `patrol_route`
     is a beat in WORLD positions and does not rotate. A guard carried off
     its route by a rotation paths back to it (pathfinding.next_step_toward)
     -- the GDD's "patrol-route repair".
@@ -91,7 +91,6 @@ class Guard(BaseModel):
 
     guard_id: str
     position: Coordinate
-    anchor_face: Direction
     # Direction the guard is looking. Vision is graph-based: its own room
     # plus the room through an aligned door on this face (GDD sec 7).
     facing: Direction
@@ -108,10 +107,8 @@ class VaultState(BaseModel):
 
     rooms: dict[str, Room]  # keyed "x,y,z" -- see coord_to_key() / key_to_coord()
     player_position: Coordinate
-    player_anchor_face: Direction
-    # Which way the player is looking. No rule depends on it: it lets clients
-    # draw a character with a front, and like a guard's facing it has to turn
-    # with the room. Never points along the anchor axis (into floor/ceiling).
+    # Which way the player is looking, always horizontal. No rule depends on
+    # it: it lets clients draw a character with a front.
     player_facing: Direction = Direction.POS_X
     guards: list[Guard] = []
     turn_count: int = 0

@@ -1,86 +1,59 @@
-import { ExtrudeGeometry, Path, Shape, Vector2 } from 'three'
+import { BoxGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, Vector2 } from 'three'
+import type { BufferGeometry, Material } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Direction, FaceType } from '../state/types'
-import { PALETTE, PANEL_THICKNESS, ROOM_SIZE, faceTransform } from './vaultLayout'
-
-/** Side length of the square doorway cut into a door panel. */
-const DOORWAY = 0.46
+import { DOORWAY, PANEL_THICKNESS, ROOM_SIZE, faceTransform } from './vaultLayout'
 
 const squareCorners = (size: number): Vector2[] => {
   const h = size / 2
   return [new Vector2(-h, -h), new Vector2(h, -h), new Vector2(h, h), new Vector2(-h, h)]
 }
 
-/**
- * The door frame: a flat square ring around a centered square doorway.
- *
- * One seamless piece on purpose. It looks identical after any quarter turn,
- * so a frame carried by a turning layer matches the one the next state draws
- * in its place. Separate bars would show their see-through seams jumping.
- * Shared by every door; it lives as long as the app, so it's never disposed.
- */
-const DOOR_FRAME = (() => {
-  const depth = PANEL_THICKNESS * 1.5
-  const shape = new Shape().setFromPoints(squareCorners(ROOM_SIZE))
-  shape.holes.push(new Path().setFromPoints(squareCorners(DOORWAY)))
+/** A flat square ring, as one piece so no seams show through it. */
+function ring(outer: number, inner: number, depth: number): BufferGeometry {
+  const shape = new Shape().setFromPoints(squareCorners(outer))
+  shape.holes.push(new Path().setFromPoints(squareCorners(inner)))
   return new ExtrudeGeometry(shape, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
-})()
+}
+
+/** Tags geometry with what it is, for the shader in roomMaterial.ts. */
+function part(kind: 'wall' | 'frame' | 'shutter', geometry: BufferGeometry): BufferGeometry {
+  const plain = geometry.index ? geometry.toNonIndexed() : geometry
+  const value = { wall: 0, frame: 1, shutter: 2 }[kind]
+  const count = plain.getAttribute('position').count
+  return plain.setAttribute('part', new Float32BufferAttribute(new Array<number>(count).fill(value), 1))
+}
+
+const FRAME_SIZE = DOORWAY + 0.11
+
+// Shared by every room for as long as the app runs, so never disposed.
+const WALL = part('wall', new BoxGeometry(ROOM_SIZE, ROOM_SIZE, PANEL_THICKNESS))
+const OPEN_DOOR = mergeGeometries([
+  part('wall', ring(ROOM_SIZE, FRAME_SIZE, PANEL_THICKNESS)),
+  part('frame', ring(FRAME_SIZE, DOORWAY, PANEL_THICKNESS * 1.6)),
+])
+const SHUT_DOOR = mergeGeometries([
+  OPEN_DOOR,
+  part('shutter', new BoxGeometry(DOORWAY, DOORWAY, PANEL_THICKNESS * 0.6)),
+])
 
 interface RoomFaceProps {
   direction: Direction
   type: FaceType
+  /** For a door: it lines up with one next door, as decided by the backend. */
+  open: boolean
+  material: Material
 }
 
 /**
- * One of a room's 6 faces, drawn exactly as the backend data says.
- *
- * - Wall: a single thin, semi-transparent panel. Translucency is the GDD
- *   sec 12 "cutaway": with opaque walls, the player and guards in inner
- *   cells would be hidden behind the outer shell.
- * - Door: a square frame around a real opening. Doors differ from
- *   walls in SHAPE, not just color, so they stay readable at a glance.
- *
- * Whether a door actually connects to its neighbor is decided by the
- * backend (matrix.get_connections), never here.
+ * One of a room's 6 faces. The three kinds differ in shape, not just color:
+ * - wall: a plain panel;
+ * - open door: a pale frame around a real opening;
+ * - shut door (a wall or nothing on the other side): the same frame, closed
+ *   by a dark shutter with a cross on it.
  */
-export function RoomFace({ direction, type }: RoomFaceProps) {
+export function RoomFace({ direction, type, open, material }: RoomFaceProps) {
   const { position, rotation } = faceTransform(direction)
-
-  return (
-    <group position={position} rotation={rotation}>
-      {type === 'wall' ? <WallPanel /> : <DoorFrame />}
-    </group>
-  )
-}
-
-/** Solid panel in the XY plane (normal +z), centered on the face. */
-function WallPanel() {
-  return (
-    <mesh>
-      <boxGeometry args={[ROOM_SIZE, ROOM_SIZE, PANEL_THICKNESS]} />
-      <meshStandardMaterial
-        color={PALETTE.wall}
-        roughness={0.9}
-        metalness={0.05}
-        transparent
-        opacity={0.32}
-        depthWrite={false}
-      />
-    </mesh>
-  )
-}
-
-/** Frame around a centered doorway: rooms rotate, so no face has a fixed "down". */
-function DoorFrame() {
-  return (
-    <mesh geometry={DOOR_FRAME} dispose={null}>
-      <meshStandardMaterial
-        color={PALETTE.doorFrame}
-        roughness={0.45}
-        metalness={0.6}
-        transparent
-        opacity={0.85}
-        depthWrite={false}
-      />
-    </mesh>
-  )
+  const geometry = type === 'wall' ? WALL : open ? OPEN_DOOR : SHUT_DOOR
+  return <mesh geometry={geometry} material={material} position={position} rotation={rotation} dispose={null} />
 }

@@ -35,6 +35,8 @@
 .hud .panel h2 { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 
 .goal { color: var(--muted); }
+.hud .cover { margin-top: 8px; color: #4fdc86; font-weight: 600; }
+.hud .cover[data-spotted='true'] { color: #ff8a1f; }
 .status-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .status-row span { margin-right: auto; }
 .step-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -74,6 +76,23 @@ kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
 .suspicious { color: #ff8a1f; }
 .alerted { color: #ff3b30; }
 .gold { color: #ffc22e; }
+.swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: 0 4px 0 2px;
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+  vertical-align: -2px;
+}
+/* Same colors as PALETTE in scene/vaultLayout.ts. */
+.usable { background: #4fdc86; }
+.passage { background: #e8cf9a; }
+.shut { color: #f2e4c4; background: #2a2422; border: 1px solid #f2e4c4; }
+.watched { background: repeating-linear-gradient(45deg, #7f9cc4 0 3px, transparent 3px 6px); border: 1px solid #7f9cc4; }
 .hud .log { min-height: 60px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .log li + li { color: var(--muted); }
 
@@ -139,6 +158,18 @@ kbd { color: var(--muted); font-family: inherit; font-size: 11px; }
 .level:focus-visible { outline: 2px solid #eef1f5; outline-offset: 2px; }
 .level[aria-current='true'] { border-color: #eef1f5; }
 .level small { color: var(--muted); font-size: 12px; }
+
+/* Storey names beside the vault (scene/FloorLabels.tsx). */
+.floor-label {
+  padding: 2px 8px;
+  color: #a3a7ad;
+  border: 1px solid #3a3e46;
+  border-radius: 3px;
+  font: 600 12px/1.4 system-ui, 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.floor-label[data-current='true'] { color: #14161b; background: #eef1f5; border-color: #eef1f5; }
 
 /* Label pinned to the exit in 3D space (scene/ExitMarker.tsx). */
 .exit-label {

@@ -5,9 +5,9 @@
  * Everything here converts backend data into WHERE and HOW to draw it.
  * Nothing decides game outcomes: no connectivity, no rotation, no AI.
  */
-import { Euler, Quaternion, Vector3 } from 'three'
+import { Euler } from 'three'
 import type { Vector3Tuple } from 'three'
-import type { Axis, Coordinate, DetectionState, Direction, RoomType } from '../state/types'
+import type { Axis, Coordinate, DetectionState, Direction } from '../state/types'
 
 // ---------------------------------------------------------------------------
 // Grid layout
@@ -15,12 +15,14 @@ import type { Axis, Coordinate, DetectionState, Direction, RoomType } from '../s
 
 /** Edge length of one room-cell, in world units. */
 export const ROOM_SIZE = 1
-/** Empty space between neighboring cells, so room boundaries read clearly. */
-export const ROOM_GAP = 0.12
+/** Empty space between neighboring cells, wide enough to see into the rooms and at the passages between them. */
+export const ROOM_GAP = 0.34
 /** Center-to-center distance between neighboring cells. */
 export const ROOM_PITCH = ROOM_SIZE + ROOM_GAP
 /** Thickness of a wall or door panel. */
 export const PANEL_THICKNESS = 0.04
+/** Side length of the square doorway in a door. */
+export const DOORWAY = 0.44
 
 /**
  * Grid coordinate -> world-space center of that cell. Centered so that cell
@@ -74,19 +76,6 @@ export function faceTransform(dir: Direction): { position: Vector3Tuple; rotatio
   }
 }
 
-const WORLD_UP = new Vector3(0, 1, 0)
-
-/**
- * Orientation for an occupant (player or guard) standing on `anchor` face.
- * The occupant's local +y ("up") points away from that face. Inside the
- * rotated frame, the floor is always at local y = -FLOOR_OFFSET.
- */
-export function anchorQuaternion(anchor: Direction): Quaternion {
-  const [x, y, z] = DIRECTION_VECTOR[anchor]
-  const up = new Vector3(-x, -y, -z)
-  return new Quaternion().setFromUnitVectors(WORLD_UP, up)
-}
-
 /** Distance from a room's center to the inner surface of its floor panel. */
 export const FLOOR_OFFSET = ROOM_SIZE / 2 - PANEL_THICKNESS
 
@@ -96,23 +85,22 @@ export const FLOOR_OFFSET = ROOM_SIZE / 2 - PANEL_THICKNESS
 // ---------------------------------------------------------------------------
 
 export const PALETTE = {
-  /** Wall panels: cool stone gray. */
-  wall: '#5d6168',
-  /** Door frames: lighter brushed-metal gray, so doors read against walls. */
-  doorFrame: '#a3a7ad',
+  /** Wall panels: cool slate, so the warm floors stand out from them. */
+  wall: '#4a5263',
+  /** Floor tiles, from the bottom of the vault to the top. */
+  floorLow: '#8a6f52',
+  floorHigh: '#d8c6a3',
+  /** Door frames: pale, so doors read against walls. */
+  doorFrame: '#f2e4c4',
+  /** Closes a doorway that leads nowhere. */
+  shutter: '#2a2422',
+  /** An open passage between two rooms. */
+  passage: '#e8cf9a',
+  /** A passage the player can step through right now. */
+  usable: '#4fdc86',
   /** Dashed rotation-preview outline, exit frame and the ring around the player. */
   highlight: '#eef1f5',
 } as const
-
-/** Warm per-room practical light, lightly tinted by room type (still desaturated). */
-export const ROOM_LIGHT: Record<RoomType, { color: string; intensity: number }> = {
-  empty: { color: '#ffcf9a', intensity: 1.6 },
-  player_start: { color: '#ffd8ac', intensity: 1.8 },
-  objective: { color: '#ffe0a0', intensity: 2.6 },
-  guard_post: { color: '#ffc58a', intensity: 1.6 },
-  locked: { color: '#c9b9a6', intensity: 0.9 },
-  sensor: { color: '#ffcf9a', intensity: 1.2 },
-}
 
 /**
  * Reserved state accents (GDD sec 3 / sec 7). Suspicious is orange rather
@@ -143,12 +131,12 @@ export function layerCells(axis: Axis, index: number): Coordinate[] {
   return cells
 }
 
-/**
- * Angle above the horizon (radians) that someone standing on `anchor` has to
- * look to see along `facing`: 0 for level, a quarter turn for straight up.
- */
-export function lookAngle(anchor: Direction, facing: Direction): number {
-  const up = DIRECTION_VECTOR[anchor].map((n) => -n)
-  const dot = DIRECTION_VECTOR[facing].reduce((sum, n, i) => sum + n * up[i], 0)
-  return (dot * Math.PI) / 2
+/** Angle above the horizon (radians) of `facing`: a quarter turn for straight up. */
+export const lookAngle = (facing: Direction) => (DIRECTION_VECTOR[facing][1] * Math.PI) / 2
+
+/** The direction from a cell to the one next to it. */
+export function directionBetween(from: Coordinate, to: Coordinate): Direction {
+  const step = to.map((n, i) => n - from[i])
+  const match = Object.entries(DIRECTION_VECTOR).find(([, vector]) => vector.every((n, i) => n === step[i]))
+  return match![0] as Direction
 }

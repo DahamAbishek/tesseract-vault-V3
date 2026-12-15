@@ -34,6 +34,7 @@ export function useKeyboard(controls: Controls) {
       else if (code === 'KeyE') controls.turn(true)?.()
       else if (code === 'Space') controls.wait?.()
       else if (code === 'KeyG') controls.grab?.()
+      else if (code === 'KeyV') useVaultStore.getState().toggleFloorOnly()
       else if (code === 'Escape') selectLayer(null)
       else return
       event.preventDefault()

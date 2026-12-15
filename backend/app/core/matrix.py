@@ -13,7 +13,7 @@ Grid positions get centered (index - 1) before the primitive and
 un-centered (+1) after, since indices 0..2 aren't zero-centered. Face
 directions are unit vectors already in {-1,0,1}, so they go through the
 primitive directly -- no shift needed. That's why one function powers
-both room positions and face/anchor-face reorientation.
+both room positions and face reorientation.
 
 The other half of "one formula, not many": counter-clockwise is never
 independently derived. It's three applications of the clockwise formula
@@ -107,8 +107,11 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
     What moves:
       - every room-cell whose coordinate sits in this layer, to its new position
       - each moved room's face data, reoriented onto its new directions
-      - the player's position + anchor face + facing, if they're standing in this layer
-      - each guard's position + anchor face + facing, if they're standing in this layer
+      - the player's position + facing, if they're standing in this layer
+      - each guard's position + facing, if they're standing in this layer
+
+    Gravity always points to world -y: people ride along with their room but
+    stay upright and land on whichever face is now the floor.
 
     Everything outside the layer -- cells and occupants alike -- is untouched.
     """
@@ -132,35 +135,29 @@ def rotate_layer(state: VaultState, axis: Axis, layer_index: int, clockwise: boo
         new_rooms[coord_to_key(new_coord)] = room.model_copy(update={"faces": new_faces})
         moved[coord] = new_coord
 
-    def _carry(position: Coordinate, anchor_face: Direction) -> tuple[Coordinate, Direction]:
-        if position not in moved:
-            return position, anchor_face
-        return moved[position], rotate_direction(anchor_face, axis, clockwise)
-
-    new_player_position, new_player_anchor = _carry(state.player_position, state.player_anchor_face)
-
     new_guards = []
     for guard in state.guards:
         if guard.position not in moved:
             new_guards.append(guard)
             continue
-        # A carried guard turns as a rigid body with its room: floor (anchor)
-        # AND line of sight (facing) both reorient.
-        new_position, new_anchor = _carry(guard.position, guard.anchor_face)
+        # Line of sight turns with the room, so a guard keeps watching the
+        # same doorway even when it ends up in the ceiling or the floor.
         new_guards.append(guard.model_copy(update={
-            "position": new_position,
-            "anchor_face": new_anchor,
+            "position": moved[guard.position],
             "facing": rotate_direction(guard.facing, axis, clockwise),
         }))
 
     new_player_facing = state.player_facing
     if state.player_position in moved:
-        new_player_facing = rotate_direction(new_player_facing, axis, clockwise)
+        turned = rotate_direction(state.player_facing, axis, clockwise)
+        # Standing upright, the player never ends up staring at the floor or
+        # ceiling: they keep looking the way they were.
+        if turned not in (Direction.POS_Y, Direction.NEG_Y):
+            new_player_facing = turned
 
     return state.model_copy(update={
         "rooms": new_rooms,
-        "player_position": new_player_position,
-        "player_anchor_face": new_player_anchor,
+        "player_position": moved.get(state.player_position, state.player_position),
         "player_facing": new_player_facing,
         "guards": new_guards,
     })
@@ -172,8 +169,14 @@ def neighbor_coordinate(coord: Coordinate, direction: Direction) -> Coordinate:
     return (coord[0] + dx, coord[1] + dy, coord[2] + dz)
 
 
-def opposite_direction(direction: Direction) -> Direction:
-    return _OPPOSITE_FACE[direction]
+def open_doorways(state: VaultState) -> list[tuple[Coordinate, Coordinate]]:
+    """Every pair of rooms currently joined by a door on both sides, each pair once."""
+    return [
+        (coord, neighbor)
+        for coord in map(key_to_coord, state.rooms)
+        for neighbor in get_connections(state, coord)
+        if coord < neighbor
+    ]
 
 
 def direction_between(src: Coordinate, dst: Coordinate) -> Direction:

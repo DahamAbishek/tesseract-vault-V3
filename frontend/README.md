@@ -28,6 +28,7 @@ Then open http://localhost:5173. The API address defaults to
 | Turn the picked layer | `Q` counter-clockwise, `E` clockwise |
 | Wait a turn | `Space` |
 | Grab the gold | `G` |
+| Show only the floor you're on | `V` |
 
 Arrows and turn directions follow what you see, even after orbiting the camera.
 
