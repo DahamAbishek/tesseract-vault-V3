@@ -4,7 +4,7 @@
  * Display only: it picks WHICH move to request, never what the move does.
  */
 import { create } from 'zustand'
-import type { Axis, Direction, Move } from '../state/types'
+import type { Axis, Direction, Move } from '../engine/types'
 import type { Layer } from '../state/useVaultStore'
 
 /** Horizontal screen diagonals, in clockwise order. */
@@ -51,7 +51,7 @@ export function directionFor(slot: ScreenSlot, quarter: number): Direction {
 /**
  * The rotate move that LOOKS clockwise (or counter-clockwise) from here.
  *
- * The backend's `clockwise` is +90° by the right-hand rule, which appears
+ * The engine's `clockwise` is +90° by the right-hand rule, which appears
  * counter-clockwise from the +axis side and clockwise from the -axis side.
  */
 export function rotateMoveFor(

@@ -1,26 +1,14 @@
+import { LEVELS } from '../engine/game'
 import { useVaultStore } from '../state/useVaultStore'
 
-/** Centered message for the moments when there's no turn to play. */
+/** The message once a game is won or lost. */
 export function Overlay() {
-  const { connection, vault, busy, level, levels, connect, restart, startLevel } = useVaultStore()
+  const { vault, busy, level, restart, startLevel } = useVaultStore()
 
-  if (connection === 'offline') {
-    return (
-      <div className="overlay" role="alertdialog" aria-labelledby="overlay-title">
-        <h2 id="overlay-title">Can’t reach the game server</h2>
-        <p>Start it from the <code>backend</code> folder, then try again:</p>
-        <pre>.\.venv\Scripts\python.exe -m uvicorn app.main:app</pre>
-        <button type="button" className="primary" disabled={busy} onClick={() => void connect()}>
-          {busy ? 'Connecting…' : 'Try again'}
-        </button>
-      </div>
-    )
-  }
-  if (!vault) return <div className="overlay" role="status">Connecting…</div>
   if (vault.status === 'in_progress') return null
 
   const won = vault.status === 'won'
-  const following = levels[levels.findIndex((l) => l.level_id === level?.level_id) + 1]
+  const following = LEVELS[LEVELS.findIndex((l) => l.level_id === level.level_id) + 1]
   return (
     <div className={won ? 'overlay after-scene' : 'overlay after-scene below-scene'} role="alertdialog" aria-labelledby="overlay-title">
       <h2 id="overlay-title">{won ? 'You escaped' : 'You were caught'}</h2>

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import type { OrbitControls } from 'three-stdlib'
 import { easeInOut, prefersReducedMotion } from '../motion'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { coordToWorld } from './vaultLayout'
 
 /** Seconds to move in, and to move back out. */

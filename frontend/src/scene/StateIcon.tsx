@@ -1,4 +1,4 @@
-import type { DetectionState } from '../state/types'
+import type { DetectionState } from '../engine/types'
 
 /**
  * Symbols above people's heads. Unlit, not tone-mapped, and drawn on top of

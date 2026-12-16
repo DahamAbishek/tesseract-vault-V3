@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CylinderGeometry, DoubleSide, MathUtils } from 'three'
 import type { MeshBasicMaterial, Vector3Tuple } from 'three'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { DOORWAY, PALETTE, ROOM_GAP, coordToWorld } from './vaultLayout'
 
 /**
@@ -16,7 +16,7 @@ const TUBE = new CylinderGeometry(DOORWAY / Math.SQRT2, DOORWAY / Math.SQRT2, RO
 interface PassageProps {
   from: Coordinate
   to: Coordinate
-  /** The player can step through it right now, as decided by the backend. */
+  /** The player can step through it right now, as decided by the engine. */
   usable: boolean
   /** Hidden while a layer turns, because doors only line up once it stops. */
   hidden: boolean

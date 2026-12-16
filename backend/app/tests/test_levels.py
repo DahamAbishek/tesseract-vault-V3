@@ -12,11 +12,11 @@ from app.core.models import (
     GameStatus,
     InteractMove,
     RoomType,
-    RotateMove,
     StepMove,
     WaitMove,
 )
 from app.levels import LEVELS
+from app.levels.solutions import SOLUTIONS
 
 
 @pytest.mark.parametrize("level_id", list(LEVELS))
@@ -27,23 +27,15 @@ def test_level_builds_a_valid_state(level_id):
     assert state.player_position == state.exit_position  # start on the entrance
 
 
-def test_level_01_known_solution_wins():
-    """
-    A shortest solution found by brute-force search over all moves. It turns
-    the objective room onto the exit cell rather than walking there: a
-    legal consequence of the exit belonging to the shell, not to a room.
-    """
-    state = LEVELS["level-01"].build()
-    solution = [
-        StepMove(direction=Direction.POS_X),
-        RotateMove(axis=Axis.Y, layer_index=2, clockwise=False),
-        RotateMove(axis=Axis.X, layer_index=0, clockwise=False),
-        StepMove(direction=Direction.NEG_X),
-        InteractMove(),
-    ]
-    for move in solution:
+@pytest.mark.parametrize("level_id, turns", [("level-01", 5), ("level-02", 10), ("level-03", 11), ("level-04", 14)])
+def test_known_solution_wins(level_id, turns):
+    """The lengths are the shortest possible, checked by exhaustive search when each layout was chosen."""
+    state = LEVELS[level_id].build()
+    for move in SOLUTIONS[level_id]:
+        assert state.status == GameStatus.IN_PROGRESS
         state = apply_move(state, move).state
     assert state.status == GameStatus.WON
+    assert state.turn_count == turns
 
 
 def test_level_01_objective_is_sealed_at_the_start():
@@ -57,74 +49,6 @@ def test_level_01_rejects_walking_through_walls():
     state = LEVELS["level-01"].build()
     with pytest.raises(InvalidMoveError):
         apply_move(state, StepMove(direction=Direction.POS_Y))
-
-
-def test_level_02_known_solution_wins():
-    """The 10-turn solution the layout was chosen for."""
-    state = LEVELS["level-02"].build()
-    solution = [
-        RotateMove(axis=Axis.X, layer_index=1, clockwise=False),
-        StepMove(direction=Direction.NEG_X),
-        RotateMove(axis=Axis.Y, layer_index=0, clockwise=True),
-        RotateMove(axis=Axis.X, layer_index=1, clockwise=True),
-        StepMove(direction=Direction.NEG_X),
-        StepMove(direction=Direction.POS_Y),
-        InteractMove(),
-        StepMove(direction=Direction.NEG_Y),
-        StepMove(direction=Direction.POS_X),
-        StepMove(direction=Direction.POS_Z),
-    ]
-    for move in solution:
-        assert state.status == GameStatus.IN_PROGRESS
-        state = apply_move(state, move).state
-    assert state.status == GameStatus.WON
-
-
-def test_level_03_known_solution_wins():
-    """The 11-turn solution the layout was chosen for. The last move rides a layer onto the exit."""
-    state = LEVELS["level-03"].build()
-    solution = [
-        StepMove(direction=Direction.POS_Z),
-        StepMove(direction=Direction.POS_Z),
-        RotateMove(axis=Axis.Z, layer_index=1, clockwise=False),
-        StepMove(direction=Direction.NEG_Z),
-        StepMove(direction=Direction.NEG_X),
-        StepMove(direction=Direction.NEG_Y),
-        InteractMove(),
-        StepMove(direction=Direction.POS_Y),
-        StepMove(direction=Direction.POS_X),
-        StepMove(direction=Direction.POS_Z),
-        RotateMove(axis=Axis.X, layer_index=2, clockwise=False),
-    ]
-    for move in solution:
-        assert state.status == GameStatus.IN_PROGRESS
-        state = apply_move(state, move).state
-    assert state.status == GameStatus.WON
-
-
-def test_level_04_known_solution_wins():
-    """The 14-turn solution the layout was chosen for: the key first, then the gold."""
-    state = LEVELS["level-04"].build()
-    solution = [
-        StepMove(direction=Direction.NEG_Y),
-        RotateMove(axis=Axis.Z, layer_index=2, clockwise=False),
-        RotateMove(axis=Axis.X, layer_index=0, clockwise=True),
-        StepMove(direction=Direction.NEG_X),
-        InteractMove(),
-        RotateMove(axis=Axis.Z, layer_index=1, clockwise=True),
-        RotateMove(axis=Axis.X, layer_index=1, clockwise=False),
-        StepMove(direction=Direction.POS_X),
-        StepMove(direction=Direction.NEG_Y),
-        StepMove(direction=Direction.NEG_Z),
-        InteractMove(),
-        StepMove(direction=Direction.POS_Z),
-        StepMove(direction=Direction.POS_Y),
-        StepMove(direction=Direction.NEG_X),
-    ]
-    for move in solution:
-        assert state.status == GameStatus.IN_PROGRESS
-        state = apply_move(state, move).state
-    assert state.status == GameStatus.WON
 
 
 def test_level_04_gold_room_is_locked_and_the_key_is_elsewhere():

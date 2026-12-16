@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { coordToKey } from '../state/types'
-import type { Direction } from '../state/types'
+import { coordToKey } from '../engine/types'
+import type { Direction } from '../engine/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { layerNumber } from './layers'
 import { directionFor, rotateMoveFor, useViewOrientation } from './viewOrientation'
@@ -13,11 +13,11 @@ export type StepSlot = ScreenSlot | 'up' | 'down'
  * the two can't drift apart. An action that isn't available is null.
  */
 export function useControls() {
-  const { vault, connection, pickerOpen, legalSteps, canInteract, selectedLayer, play } = useVaultStore()
+  const { vault, pickerOpen, legalSteps, canInteract, selectedLayer, play } = useVaultStore()
   const { quarter, positiveSide } = useViewOrientation()
 
   return useMemo(() => {
-    const active = connection === 'ready' && !pickerOpen && vault?.status === 'in_progress'
+    const active = !pickerOpen && vault.status === 'in_progress'
 
     const step = (slot: StepSlot) => {
       const direction: Direction =
@@ -34,7 +34,7 @@ export function useControls() {
     }
 
     // The key and the gold are never in the same room.
-    const findsKey = vault?.rooms[coordToKey(vault.player_position)].has_key
+    const findsKey = vault.rooms[coordToKey(vault.player_position)].has_key
     const grabbed = findsKey ? 'You found the key.' : 'You grabbed the gold.'
 
     return {
@@ -47,7 +47,7 @@ export function useControls() {
           ? () => void play({ action: 'interact' }, grabbed)
           : null,
     }
-  }, [vault, connection, pickerOpen, legalSteps, canInteract, selectedLayer, play, quarter, positiveSide])
+  }, [vault, pickerOpen, legalSteps, canInteract, selectedLayer, play, quarter, positiveSide])
 }
 
 export type Controls = ReturnType<typeof useControls>

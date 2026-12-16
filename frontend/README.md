@@ -1,7 +1,8 @@
-# Frontend — Tesseract Vault Client
+# Frontend — The Tesseract Vault
 
-Vite + React + TypeScript + React Three Fiber. Pure rendering client — never
-mutates game state directly (see `../docs/TESSERACT_VAULT_GDD.md`, section 6).
+Vite + React + TypeScript + React Three Fiber. The whole game runs here, with
+no server: the rules are in `src/engine/`, and everything else only draws what
+the engine says.
 
 ## Setup (Windows / PowerShell)
 
@@ -10,13 +11,20 @@ mutates game state directly (see `../docs/TESSERACT_VAULT_GDD.md`, section 6).
 
 ## Run (dev server with HMR)
 
-The game needs the backend running too (see `../backend/README.md`). In a
-second terminal:
-
     npm run dev
 
-Then open http://localhost:5173. The API address defaults to
-`http://127.0.0.1:8000`; set `VITE_API_URL` to change it.
+Then open http://localhost:5173.
+
+## Test
+
+    npm test
+
+Replays games recorded by the Python engine (`tests/replays.json`) and checks
+that this one gives exactly the same answer to every move. For a bigger batch,
+from the `backend` folder:
+
+    python -m tools.export_frontend --games 2000 --seed 7 --out big.json
+    cd ../frontend; $env:REPLAYS = "../backend/big.json"; npm test; Remove-Item Env:REPLAYS
 
 ## Controls
 
@@ -34,9 +42,9 @@ Arrows and turn directions follow what you see, even after orbiting the camera.
 
 ## Structure
 
-- `src/api/`: HTTP client for the backend.
-- `src/state/`: types mirroring the backend, and the store holding its latest answer.
-- `src/scene/`: the 3D vault. `TurnMotion.tsx` animates between the states the backend sends.
+- `src/engine/`: the rules, ported from `../backend/app/core/`. Pure functions, no React. `levels.json` is generated (see `../backend/README.md`).
+- `src/state/`: the store holding the current game and playing turns back as animations.
+- `src/scene/`: the 3D vault. `TurnMotion.tsx` animates between the states the engine gives.
 - `src/scene/characters/`: the boy, the police officers and the gold, built from simple shapes in code (no model files).
 - `src/ui/`: HUD, keyboard and camera-relative controls.
 

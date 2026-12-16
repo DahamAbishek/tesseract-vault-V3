@@ -61,7 +61,7 @@ interface PoliceOfficerProps {
   accent: string
   /** Any number, different for each guard, so they don't all move in step. */
   phase: number
-  /** The guard can see into the next room, as decided by the backend. */
+  /** The guard can see into the next room, as decided by the engine. */
   seesFar: boolean
 }
 

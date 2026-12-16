@@ -55,9 +55,8 @@ class NewGameRequest(BaseModel):
     level_id: str
 
 
-class GameResponse(BaseModel):
-    game_id: str
-    level_id: str
+class GameView(BaseModel):
+    """A state and everything the rules make of it. Mirrored by frontend/src/engine/game.ts."""
     state: VaultState
     # What happened on the turn that produced this state (empty for a new
     # game or a plain GET).
@@ -75,18 +74,26 @@ class GameResponse(BaseModel):
     guard_sight: dict[str, list[Coordinate]]
 
 
-def _response(session: GameSession, turn: TurnResult | None = None) -> GameResponse:
-    return GameResponse(
-        game_id=session.game_id,
-        level_id=session.level_id,
-        state=session.state,
+class GameResponse(GameView):
+    game_id: str
+    level_id: str
+
+
+def describe(state: VaultState, turn: TurnResult | None = None) -> GameView:
+    """`turn` is the one that led to `state`, if any."""
+    return GameView(
+        state=state,
         events=turn.events if turn else [],
         after_action=turn.after_action if turn else None,
-        legal_steps=legal_steps(session.state),
-        can_interact=can_interact(session.state),
-        open_doorways=open_doorways(session.state),
-        guard_sight=guard_sight(session.state),
+        legal_steps=legal_steps(state),
+        can_interact=can_interact(state),
+        open_doorways=open_doorways(state),
+        guard_sight=guard_sight(state),
     )
+
+
+def _response(session: GameSession, turn: TurnResult | None = None) -> GameResponse:
+    return GameResponse(game_id=session.game_id, level_id=session.level_id, **dict(describe(session.state, turn)))
 
 
 def _get_session(game_id: str) -> GameSession:

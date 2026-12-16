@@ -1,4 +1,4 @@
-import type { VaultState } from '../state/types'
+import type { VaultState } from '../engine/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { ControlButton } from './ControlButton'
 
@@ -11,12 +11,11 @@ function goal(vault: VaultState): string {
 
 export function StatusPanel() {
   const { vault, level, restart, setPickerOpen, floorOnly, toggleFloorOnly } = useVaultStore()
-  if (!vault) return null
   const spotted = vault.guards.some((guard) => guard.detection === 'suspicious')
 
   return (
     <section className="panel status-panel" aria-label="Game status">
-      <h1>{level?.name}</h1>
+      <h1>{level.name}</h1>
       {vault.status === 'in_progress' && (
         <p className="goal">
           {goal(vault)}

@@ -1,7 +1,7 @@
 /**
- * 1:1 TypeScript mirror of the backend contract: backend/app/core/models.py
- * (game state and moves) and the response schema in backend/app/main.py.
- * If they ever disagree, the Python wins.
+ * The game's data: a 1:1 mirror of backend/app/core/models.py, down to the
+ * field names. The Python is the reference, and tests/parity.test.ts checks
+ * that both engines produce exactly the same data.
  */
 
 /** Grid position [x, y, z], each axis 0 | 1 | 2. Python: tuple[int, int, int]. */
@@ -12,7 +12,7 @@ export type Direction = '+x' | '-x' | '+y' | '-y' | '+z' | '-z'
 
 /**
  * Python: FaceType. There is deliberately no "boundary" member: the vault's
- * outer shell is sealed positionally by the backend (GDD sec 5), not stored.
+ * outer shell is sealed by position (GDD sec 5), not stored.
  */
 export type FaceType = 'wall' | 'door'
 
@@ -27,7 +27,7 @@ export type RoomType =
 
 export interface Room {
   room_type: RoomType
-  /** All 6 keys are required (enforced by the backend validator). */
+  /** All 6 keys are required (enforced by the Python models). */
   faces: Record<Direction, FaceType>
   /** Needs the key to enter. */
   locked: boolean
@@ -86,7 +86,7 @@ export function keyToCoord(key: string): Coordinate {
 export type Axis = 'x' | 'y' | 'z'
 
 /**
- * Python: RotateMove. `clockwise` is the backend's right-hand-rule sense
+ * Python: RotateMove. `clockwise` is the engine's right-hand-rule sense
  * about +axis. Seen from the +axis side that looks COUNTER-clockwise:
  * ui/viewOrientation.ts does the translation.
  */
@@ -104,23 +104,23 @@ export type Move =
   | { action: 'wait' }
   | { action: 'interact' }
 
-// --- API responses (main.py) -------------------------------------------------
+// --- What the engine tells the app (game.ts) ----------------------------------
 
 export interface LevelSummary {
   level_id: string
   name: string
 }
 
-export interface GameResponse {
-  game_id: string
-  level_id: string
+/** Field names match GameResponse in backend/app/main.py, so the two can be compared directly. */
+export interface GameView {
   state: VaultState
   /** What happened this turn, in order. The first entry is the player's own action. */
   events: string[]
-  /** The vault after the player's action, before guards responded. Null unless replying to a move. */
+  /** The vault after the player's action, before guards responded. Null unless a move was just played. */
   after_action: VaultState | null
-  /** Directions with an open, unlocked door right now, decided by the backend. */
+  /** Directions with an open, unlocked door right now. */
   legal_steps: Direction[]
+  /** There is something to pick up here. */
   can_interact: boolean
   /** Pairs of rooms joined by an open doorway right now, each pair once. */
   open_doorways: [Coordinate, Coordinate][]

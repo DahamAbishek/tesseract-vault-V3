@@ -1,16 +1,13 @@
-import { useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { createTransparentSort } from './scene/transparentSort'
 import { Vault } from './scene/Vault'
-import { useVaultStore } from './state/useVaultStore'
 import { Hud } from './ui/Hud'
 import { useViewOrientation } from './ui/viewOrientation'
 import './App.css'
 
 /**
- * Root: joins a game on the backend, renders its VaultState as a 3D scene,
- * and overlays the HUD.
+ * Root: the current game as a 3D scene, with the HUD over it.
  *
  * Camera: fixed isometric-style view along the (1,1,1) diagonal (GDD sec 3).
  * The original [3,3,3] cut off the top and bottom of the full 3x3x3 vault,
@@ -20,12 +17,7 @@ import './App.css'
  * GPU on this machine's hybrid-graphics setup (see frontend/README.md).
  */
 function App() {
-  const connect = useVaultStore((s) => s.connect)
   const updateView = useViewOrientation((s) => s.update)
-
-  useEffect(() => {
-    void connect()
-  }, [connect])
 
   return (
     <>

@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Quaternion, Vector3 } from 'three'
 import type { Group } from 'three'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { coordToWorld } from './vaultLayout'
 
 /** Where the item floats in its room: the middle, or beside the player. */

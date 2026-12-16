@@ -1,7 +1,7 @@
 import { BoxGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, Vector2 } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Direction, FaceType } from '../state/types'
+import type { Direction, FaceType } from '../engine/types'
 import { DOORWAY, PANEL_THICKNESS, ROOM_SIZE, faceTransform } from './vaultLayout'
 
 const squareCorners = (size: number): Vector2[] => {
@@ -40,7 +40,7 @@ const SHUT_DOOR = mergeGeometries([
 interface RoomFaceProps {
   direction: Direction
   type: FaceType
-  /** For a door: it lines up with one next door, as decided by the backend. */
+  /** For a door: it lines up with one next door, as decided by the engine. */
   open: boolean
   material: Material
 }

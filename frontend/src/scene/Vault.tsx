@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { coordToKey, keyToCoord } from '../state/types'
-import type { Coordinate, DetectionState, Direction, VaultState } from '../state/types'
+import { directionBetween, sameCell } from '../engine/matrix'
+import { coordToKey, keyToCoord } from '../engine/types'
+import type { Coordinate, DetectionState, Direction, VaultState } from '../engine/types'
 import { useVaultStore } from '../state/useVaultStore'
 import { Boy } from './characters/Boy'
 import { GoldStack, Sparkling } from './characters/Gold'
@@ -21,9 +22,7 @@ import { Standing } from './Standing'
 import { PlayerIcon, StateIcon } from './StateIcon'
 import { TurnMotion } from './TurnMotion'
 import { useTweenClock } from './useTweenClock'
-import { PALETTE, STATE_COLOR, coordToWorld, directionBetween, isInLayer, layerCells, yawOf } from './vaultLayout'
-
-const sameCell = (a: Coordinate, b: Coordinate) => coordToKey(a) === coordToKey(b)
+import { PALETTE, STATE_COLOR, coordToWorld, isInLayer, layerCells, yawOf } from './vaultLayout'
 
 const ALARM: DetectionState[] = ['unaware', 'suspicious', 'alerted']
 const NO_FACES: ReadonlySet<Direction> = new Set()
@@ -45,10 +44,10 @@ const HOLDING = { yaw: TO_CAMERA + 1, side: -0.65 }
  * Pure presentation. It lays out all 27 room-cells by coordinate (cell
  * [1,1,1] at the world origin), draws everything else where the state puts
  * it, and outlines the layer picked in the HUD. Game logic (rotation,
- * connectivity, guard AI) lives in the backend.
+ * connectivity, guard AI) lives in src/engine.
  *
  * While a turn plays back, TurnMotion and Standing move things from the
- * current state toward the next one the backend sent.
+ * current state toward the next one the engine gave.
  */
 export function Vault() {
   const vault = useVaultStore((s) => s.vault)
@@ -76,8 +75,6 @@ export function Vault() {
     }
     return faces
   }, [openDoorways])
-
-  if (!vault) return null
 
   const next = tween?.target ?? vault
   const rooms = Object.entries(vault.rooms)

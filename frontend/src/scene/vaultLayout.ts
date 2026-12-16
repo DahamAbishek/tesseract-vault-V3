@@ -2,12 +2,13 @@
  * Shared layout constants, palette, and pure presentation helpers for the
  * Vault scene.
  *
- * Everything here converts backend data into WHERE and HOW to draw it.
+ * Everything here converts game data into WHERE and HOW to draw it.
  * Nothing decides game outcomes: no connectivity, no rotation, no AI.
  */
 import { Euler } from 'three'
 import type { Vector3Tuple } from 'three'
-import type { Axis, Coordinate, DetectionState, Direction } from '../state/types'
+import { DIRECTION_VECTOR } from '../engine/matrix'
+import type { Axis, Coordinate, DetectionState, Direction } from '../engine/types'
 
 // ---------------------------------------------------------------------------
 // Grid layout
@@ -35,20 +36,6 @@ export function coordToWorld([x, y, z]: Coordinate): Vector3Tuple {
 // ---------------------------------------------------------------------------
 // Directions
 // ---------------------------------------------------------------------------
-
-/**
- * Unit vector for each face direction. The same table as
- * backend/app/core/matrix.py `_DIRECTION_VECTOR`, so "+x" here and "+x"
- * there are the same world direction.
- */
-export const DIRECTION_VECTOR: Record<Direction, Vector3Tuple> = {
-  '+x': [1, 0, 0],
-  '-x': [-1, 0, 0],
-  '+y': [0, 1, 0],
-  '-y': [0, -1, 0],
-  '+z': [0, 0, 1],
-  '-z': [0, 0, -1],
-}
 
 /**
  * Euler rotation that turns a panel lying in the XY plane (normal +z) so its
@@ -118,7 +105,7 @@ export const STATE_COLOR: Record<DetectionState, string> = {
 
 const AXIS_INDEX: Record<Axis, number> = { x: 0, y: 1, z: 2 }
 
-/** Whether a cell belongs to a layer, for drawing it. Where it ends up after a turn is the backend's job. */
+/** Whether a cell belongs to a layer, for drawing it. Where it ends up after a turn is the engine's job. */
 export function isInLayer(cell: Coordinate, axis: Axis, index: number): boolean {
   return cell[AXIS_INDEX[axis]] === index
 }
@@ -139,11 +126,4 @@ export function layerCells(axis: Axis, index: number): Coordinate[] {
 export function yawOf(facing: Direction): number {
   const [x, , z] = DIRECTION_VECTOR[facing]
   return Math.atan2(x, z)
-}
-
-/** The direction from a cell to the one next to it. */
-export function directionBetween(from: Coordinate, to: Coordinate): Direction {
-  const step = to.map((n, i) => n - from[i])
-  const match = Object.entries(DIRECTION_VECTOR).find(([, vector]) => vector.every((n, i) => n === step[i]))
-  return match![0] as Direction
 }

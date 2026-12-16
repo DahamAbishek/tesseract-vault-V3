@@ -5,7 +5,7 @@ import { Billboard } from '@react-three/drei'
 import { DoubleSide, Quaternion, Vector3 } from 'three'
 import type { Group } from 'three'
 import { easeInOut } from '../motion'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { FLOOR_OFFSET, PANEL_THICKNESS, coordToWorld } from './vaultLayout'
 
 /** Fraction of a beat spent turning to face the new way before just walking, or after. */

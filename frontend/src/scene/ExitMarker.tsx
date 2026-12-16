@@ -1,7 +1,8 @@
 import { Html, Line } from '@react-three/drei'
 import type { Vector3Tuple } from 'three'
-import type { Coordinate, Direction } from '../state/types'
-import { DIRECTION_VECTOR, PALETTE, ROOM_SIZE, coordToWorld, faceTransform } from './vaultLayout'
+import type { Coordinate, Direction } from '../engine/types'
+import { DIRECTION_VECTOR } from '../engine/matrix'
+import { PALETTE, ROOM_SIZE, coordToWorld, faceTransform } from './vaultLayout'
 
 interface ExitMarkerProps {
   position: Coordinate

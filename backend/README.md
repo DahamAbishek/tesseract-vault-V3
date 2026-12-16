@@ -1,6 +1,14 @@
 # Backend — Tesseract Vault Engine
 
-FastAPI service that owns game state, rotation math, and pathfinding. See `../docs/TESSERACT_VAULT_GDD.md`.
+The reference engine: game state, rotation math, pathfinding and the levels. See `../docs/TESSERACT_VAULT_GDD.md`.
+
+The game itself runs on a TypeScript port of this engine (`../frontend/src/engine/`) and doesn't need this service. Rules and levels are still designed and tested here first.
+
+## After changing a rule or a level
+
+    python -m tools.export_frontend
+
+This writes the levels the game uses and a set of recorded games. `pytest` fails if you forget. If a rule changed, change the TypeScript too, then run `npm test` in `frontend`: it replays the recorded games and fails on any difference. Every level also needs a known solution in `app/levels/solutions.py`.
 
 ## Setup (Windows / PowerShell)
 
@@ -21,7 +29,7 @@ Confirm it's up at http://127.0.0.1:8000/health. Interactive API docs: http://12
 
 ## API
 
-The server owns all game state; clients only send moves. Games live in memory, so restarting the server clears them.
+The service is optional, for playing or testing over HTTP. It owns all game state; clients only send moves. Games live in memory, so restarting the server clears them.
 
 | Route | What it does |
 | --- | --- |

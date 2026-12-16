@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Color, DoubleSide, MathUtils, ShaderMaterial } from 'three'
 import type { Mesh, PlaneGeometry } from 'three'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { FLOOR_OFFSET, coordToWorld } from './vaultLayout'
 
 const vertexShader = /* glsl */ `

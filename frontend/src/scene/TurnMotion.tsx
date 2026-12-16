@@ -3,10 +3,11 @@ import type { ReactNode, RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import type { Group } from 'three'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import type { Tween } from '../state/useVaultStore'
 import { easeInOut } from '../motion'
-import { DIRECTION_VECTOR, coordToWorld, isInLayer } from './vaultLayout'
+import { DIRECTION_VECTOR } from '../engine/matrix'
+import { coordToWorld, isInLayer } from './vaultLayout'
 
 interface TurnMotionProps {
   tween: Tween | null
@@ -26,7 +27,7 @@ interface TurnMotionProps {
  * - with a destination, it slides them there.
  *
  * It never decides where anything ends up. Both end points are states the
- * backend sent, and the motion only fills in the frames between them.
+ * engine gave, and the motion only fills in the frames between them.
  */
 export function TurnMotion({ tween, progress, cell, destination, children }: TurnMotionProps) {
   const group = useRef<Group>(null)

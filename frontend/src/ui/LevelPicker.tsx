@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { LEVELS } from '../engine/game'
 import { useVaultStore } from '../state/useVaultStore'
 import { ControlButton } from './ControlButton'
 
 /** Modal list of levels. Picking one starts it fresh. */
 export function LevelPicker() {
-  const { levels, level, best, pickerOpen, setPickerOpen, startLevel } = useVaultStore()
+  const { level, best, pickerOpen, setPickerOpen, startLevel } = useVaultStore()
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -22,12 +23,12 @@ export function LevelPicker() {
         </ControlButton>
       </header>
       <ol>
-        {levels.map((entry, i) => (
+        {LEVELS.map((entry, i) => (
           <li key={entry.level_id}>
             <button
               type="button"
               className="level"
-              aria-current={entry.level_id === level?.level_id}
+              aria-current={entry.level_id === level.level_id}
               onClick={() => void startLevel(entry)}
             >
               <span>{i + 1}</span>

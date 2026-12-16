@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import type { Line2, LineSegments2 } from 'three-stdlib'
 import type { Vector3Tuple } from 'three'
-import type { Coordinate } from '../state/types'
+import type { Coordinate } from '../engine/types'
 import { PALETTE, ROOM_SIZE, coordToWorld } from './vaultLayout'
 
 interface RotationHighlightProps {
