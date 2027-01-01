@@ -1,0 +1,60 @@
+# Phase 3 report: lighting, GI strategy, post-processing, quality tiers
+
+Branch `godot-phase3`, from `godot-phase2` at `b67f2d5`. Godot 4.8.stable.official.6b1d9928d, Windows 11, D3D12, Forward+, NVIDIA GeForce RTX 5050 Laptop GPU.
+
+**Power mode.** The laptop was plugged in, but Windows was on its **Balanced** plan, not high performance. I did not change that setting. Every number in this report was taken that way, so they compare with each other.
+
+## M0: starting point
+
+    PARITY RESULT: 2904 checks, 0 failures
+    UNIT RESULT: 182 checks, 0 failures
+    SMOKE RESULT: 1675 checks, 0 failures
+    PLAY RESULT: 62 checks, 0 failures
+    ORBIT RESULT: 1045 checks, 0 failures
+    KIT RESULT: 18812 checks, 0 failures
+    ASSETS RESULT: 184 checks, 0 failures
+    ANIM RESULT: 2904 checks, 0 failures
+    VISION RESULT: 3198 checks, 0 failures
+
+Speed at 1920x1080, vsync off, level 4. Middle one of three runs:
+
+    PERF still: median GPU 1.96 ms, CPU for rendering 0.38 ms
+    PERF still: average 2.20 ms, worst frame 4.4 ms, 99% under 3.04 ms, worst second 450 fps
+    PERF turning: median GPU 2.01 ms, CPU for rendering 0.38 ms
+    PERF turning: average 2.25 ms, worst frame 13.8 ms, 99% under 3.12 ms, worst second 432 fps
+    PERF draw calls: 588
+    PERF video memory: 465 MB
+
+One of the three runs had a single 47 ms frame, the same occasional slow frame Phase 2 reported.
+
+**Fingerprint of `frontend/`.** It differs from Phase 2's, because you committed that work yourself to `main` at 14:43 (`2869015`). The tree is clean now, so both hashes are git's hash of nothing: `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391`.
+
+**What is there.** A perspective camera, 45 degrees. Environment: linear tonemap, fixed ambient colour at 0.75, HDRI for reflections only, no glow, AO, SSIL, SSR or fog. `dev_lighting.tscn` holds that and one directional light with shadows. The kit shader is a full lit PBR shader, drawn **see-through and without writing depth**. MSAA 4x, no other antialiasing.
+
+**Which effects reach what** (`tests/probe_effects.gd`: mean change of the picture, 0 to 255, over a kit room, a person and a plain opaque box)
+
+| Effect | Kit | Person | Opaque box | GPU | Works here? |
+| --- | --- | --- | --- | --- | --- |
+| SSAO | 0.00 | 0.00 | 1.45 | +0.31 ms | no |
+| SSIL | 0.00 | 0.00 | 2.10 | +0.80 ms | no |
+| SSR | 0.00 | 0.00 | 0.79 | +0.46 ms | no |
+| Glow | 0.00 | 5.84 | 0.09 | +0.50 ms | yes, on whatever is brighter than the threshold |
+| Depth fog | 37.75 | 99.34 | 80.75 | +0.31 ms | yes |
+| Volumetric fog | 17.29 | 63.32 | 50.35 | +0.32 ms | yes |
+| `FogVolume` | 9.34 | 38.49 | 31.41 | about 0 | yes |
+| `OmniLight3D`, no shadow | 1.33 | 1.90 | 0.99 | +0.16 ms | yes |
+| `AreaLight3D` | 2.29 | 0.74 | 1.07 | +0.38 ms | yes |
+| `ReflectionProbe` | 1.04 | 4.45 | 7.11 | +0.12 ms | yes |
+| `Decal` | 5.32 | 15.19 | 13.57 | +0.15 ms | yes |
+
+The screen-space effects read the depth buffer and are applied to opaque things. Everything in this game is drawn in the see-through pass, so they cost time and change nothing. The docs do not say this.
+
+The multi-bounce AO switch is the project setting `rendering/lights_and_shadows/multi_bounce_occlusion/enabled` (off by default). The docs pages I read do not mention it.
+
+**Where the prompt and the repo differ**
+
+1. The four questions from Phase 2 were answered and built before this prompt (`be9d886`): the exit room has green floor brackets, rooms wear painted marks, people wear clothes, and a step takes 0.9 s, not 0.36.
+2. KIT therefore has 18812 checks, not 16874, and the scene has 588 draw calls, not 533.
+3. The prompt expects the screen-space stack to win. Three of its parts cannot touch this game's surfaces.
+
+**"Before" pictures:** `docs/screens/p3/before/`, lossless. Two runs agree to within 1/255 on every pixel. An alerted guard's beam never shows in play, because the arrest starts at once, so the set has one extra picture that shows the alarm before the arrest.

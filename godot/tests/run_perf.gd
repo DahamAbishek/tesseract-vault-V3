@@ -15,6 +15,9 @@ const BYTES_PER_MB := 1048576.0
 
 var _main: Main
 var _done := false
+## What the renderer itself measured, in milliseconds per frame.
+var _gpu := PackedFloat64Array()
+var _cpu := PackedFloat64Array()
 
 
 func label() -> String:
@@ -31,6 +34,7 @@ func run() -> void:
 	await process_frame
 	root.size = SIZE
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	_main.session.start_level(LEVEL)
 	await create_timer(WARM_UP_SECONDS).timeout
 
@@ -70,9 +74,15 @@ func _sample_frame(frames: PackedFloat64Array) -> void:
 	var began := Time.get_ticks_usec()
 	await process_frame
 	frames.append((Time.get_ticks_usec() - began) / 1000.0)
+	_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+	_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid())
+			+ RenderingServer.get_frame_setup_time_cpu())
 
 
 func _report(what: String, frames: PackedFloat64Array) -> void:
+	print("PERF %s: median GPU %.2f ms, CPU for rendering %.2f ms" % [what, _median(_gpu), _median(_cpu)])
+	_gpu.clear()
+	_cpu.clear()
 	var total := 0.0
 	for ms in frames:
 		total += ms
@@ -95,3 +105,10 @@ func _worst_second(frames: PackedFloat64Array) -> int:
 			window -= frames[start]
 			start += 1
 	return worst
+
+
+static func _median(values: PackedFloat64Array) -> float:
+	var sorted := values.duplicate()
+	sorted.sort()
+	@warning_ignore("integer_division")
+	return sorted[sorted.size() / 2]
