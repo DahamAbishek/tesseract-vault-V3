@@ -218,7 +218,7 @@ The 47 ms frame is a level being built. In the app the screen is black at that m
 
 ### All tests, one last time
 
-`tools/run_tests.ps1`, which is new:
+`tools/run_tests.ps1`, which is new. It was run once more after a last change to the script itself, with the same result:
 
     quality           QUALITY RESULT: 140 checks, 0 failures
     ui_screens        UI RESULT: 168877 checks, 0 failures

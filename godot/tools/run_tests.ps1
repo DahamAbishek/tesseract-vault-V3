@@ -16,12 +16,13 @@ $tests = @(
     @('ui_screens', 'ui', $true, ($picture + '--part=screens')), @('readability_low', 'readability', $true, ($picture + '--tiers=low,medium')),
     @('readability_high', 'readability', $true, ($picture + '--tiers=high,cinematic')), @('quality', 'quality', $true, $picture),
     @('ui_flow', 'ui', $true, ($picture + '--part=flow')), @('play_high', 'play', $true, @('--', '--quality=high')),
-    @('play_low', 'play', $true, @('--', '--quality=low')), @('lighting', 'lighting', $false, @('--')),
+    @('lighting', 'lighting', $false, @('--')),
     @('save', 'save', $false, @('--fixed-fps', '60', '--', '--deterministic')), @('audio', 'audio', $false, @('--fixed-fps', '60', '--', '--deterministic')),
     @('kit', 'kit', $false, @('--')), @('vision', 'vision', $false, @('--')), @('parity', 'parity', $false, @('--')), @('unit', 'unit', $false, @('--')),
     @('smoke', 'scene_smoke', $false, @('--')), @('orbit', 'orbit', $false, @('--')), @('assets', 'assets', $false, @('--')), @('anim', 'anim', $false, @('--')))
-# These two look at the real window, or at single frames, and run alone.
-$alone = @(@('settings', 'settings', $true, @('--', '--deterministic')), @('gi', 'gi', $true, $picture))
+# These look at the real window or at single frames, or write the same pictures
+# as a test above (play), and run alone.
+$alone = @(@('play_low', 'play', $true, @('--', '--quality=low')), @('settings', 'settings', $true, @('--', '--deterministic')), @('gi', 'gi', $true, $picture))
 $script:Failed = 0
 
 # The tests' own profile folder: the real one must not change.
