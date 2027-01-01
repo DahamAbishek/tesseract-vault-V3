@@ -191,6 +191,8 @@ Speed, same measurement as above:
     PERF video memory: 465 MB
     PERF RESULT: 3 checks, 0 failures
 
-**Slow frames.** Single frames of about 44 ms, over the 25 ms limit, turned up in 3 of 7 runs of the new code. They came at a different moment each time, with nothing starting or loading. Four later runs had none above 25 ms, and the previous commit had none that long in 5 runs (worst 15 ms). That looks like the PC and not the game, but it isn't proven.
+**Slow frames: the 25 ms limit is not met reliably.** A single frame of 43 to 47 ms turned up in 4 of 10 runs of the new code, including the one above. The commit before had none in 6 runs (worst 15 ms). They came at a different moment each time, with nothing starting or loading.
+
+Split into parts, the only slow frame caught (17.5 ms) had 6.5 ms of script, 0.6 ms of CPU rendering and 1.5 ms of GPU work, so most of it was spent outside the game. Task Manager and a Windows monitoring service were busy on the PC at the time. That points to the PC, but no 44 ms frame was caught in the act, so it is not proven. To settle it, run `tests/run_perf.gd` a few times with other programs closed.
 
 Pictures: `docs/screens/p2b/`, `docs/screens/characters/`.
