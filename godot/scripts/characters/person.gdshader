@@ -22,7 +22,7 @@ void fragment() {
 	ALBEDO = mix(texture(albedo_map, UV).rgb, cloth, covered);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	// Cloth hides the muscles underneath.
-	NORMAL_MAP_DEPTH = mix(1.0, 0.25, covered);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.0, covered);
 	ROUGHNESS = mix(texture(roughness_map, UV).g, 0.85, covered);
 	SPECULAR = 0.3;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);

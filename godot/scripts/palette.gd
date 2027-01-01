@@ -3,6 +3,9 @@ extends RefCounted
 ## Colours that carry meaning. The vault (see KitMaterials) stays desaturated, and saturated colour is kept
 ## for meaning (GDD sec 3).
 
+## Painted marks, by the floor a room starts on. Muted, because bright colour
+## is kept for guards, treasure and the exit.
+const ROOM_MARK: Array[Color] = [Color("#00000000"), Color("#8a5f4d"), Color("#4c6c70")]
 const EXIT := Color("#4fdc86")
 const HIGHLIGHT := Color("#eef1f5")
 const GOLD := Color("#ffc933")

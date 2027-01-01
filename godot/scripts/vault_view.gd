@@ -10,14 +10,15 @@ signal beat_ended(target: VaultState)
 
 enum Beat { ROTATE, STEP, GRAB, GUARDS, CAUGHT }
 
-## Seconds per beat, from useTweenClock.ts. Short, because input waits.
+## Seconds per beat. Turning is from useTweenClock.ts. Steps are slower than
+## there, so that people cross a room at a believable jog.
 const DURATION: Dictionary[Beat, float] = {
-	Beat.ROTATE: 0.6, Beat.STEP: 0.36, Beat.GRAB: 0.5, Beat.GUARDS: 0.5, Beat.CAUGHT: 0.8,
+	Beat.ROTATE: 0.6, Beat.STEP: 0.9, Beat.GRAB: 0.5, Beat.GUARDS: 0.9, Beat.CAUGHT: 1.1,
 }
 ## Longest step per frame, so a hiccup slows the motion instead of skipping it.
 const MAX_DELTA := 0.05
 ## Share of a beat spent turning to face the new way before just walking.
-const TURN_SHARE := 0.4
+const TURN_SHARE := 0.3
 ## Doorways between a turning layer and its neighbours shut in this share of
 ## the beat, and the new ones take this many seconds to open afterwards.
 const SHUT_SHARE := 0.2
@@ -67,6 +68,7 @@ var _cones: Array[VisionCone] = []
 var _gold: Node3D
 var _key: Node3D
 var _exit := Node3D.new()
+var _exit_floor := MeshInstance3D.new()
 ## By the sum of the two cells, which is different for every neighbouring pair.
 var _connectors: Dictionary[Vector3i, KitConnector] = {}
 var _turning := false
@@ -75,8 +77,11 @@ var _highlight := Node3D.new()
 
 
 func _init() -> void:
-	for part: Node3D in [_exit, _marks, _highlight]:
+	for part: Node3D in [_exit, _exit_floor, _marks, _highlight]:
 		add_child(part)
+	_exit_floor.mesh = KitMeshes.exit_floor()
+	_exit_floor.material_override = Palette.unlit(Color(Palette.EXIT, 0.4), Palette.ORDER_MARK)
+	_exit_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_player = FigureView.new(CharacterLook.player(), Palette.HIGHLIGHT, Shapes.player_icon())
 	add_child(_player)
 	_gold = _make_item("GOLD", Palette.GOLD, KitMeshes.gold())
@@ -136,9 +141,11 @@ func _build(state: VaultState) -> void:
 	_guards.clear()
 	_cones.clear()
 	for key in state.rooms:
-		var room_view := RoomView.new()
+		var cell := VaultTypes.key_to_coord(key)
+		# One pattern per starting floor.
+		var room_view := RoomView.new(cell.y)
 		add_child(room_view)
-		_rooms[VaultTypes.key_to_coord(key)] = room_view
+		_rooms[cell] = room_view
 	for guard in state.guards:
 		var figure := FigureView.for_guard(_guards.size(), guard.detection)
 		add_child(figure)
@@ -170,6 +177,15 @@ func _build_exit(state: VaultState) -> void:
 	label.position = Vector3.BACK * 1.2
 	_exit.add_child(label)
 	_exit.transform = _exit_transform(state)
+	_exit_floor.position = Layout.cell_to_world(state.exit_position) + Vector3.DOWN * (Layout.FLOOR_OFFSET - 0.03)
+
+
+## Winning means standing in this room with the gold, whatever its walls look
+## like, so the room itself is marked too. It lights up once you have the gold.
+func _refresh_exit_floor() -> void:
+	(_exit_floor.material_override as StandardMaterial3D).albedo_color = Color(
+			Palette.EXIT, 0.95 if _state.has_objective else 0.4)
+	_exit_floor.visible = not _turning
 
 
 func _show_state(state: VaultState) -> void:
@@ -192,6 +208,7 @@ func _show_state(state: VaultState) -> void:
 	_show_item(_key, _key_cell(state))
 	_refresh_connectors()
 	_refresh_marks()
+	_refresh_exit_floor()
 	_refresh_fade(false)
 	_highlight.transform = Transform3D.IDENTITY
 
@@ -434,6 +451,7 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 		cone.wanted = cone.wanted and beat in [Beat.STEP, Beat.GRAB]
 	if beat == Beat.ROTATE:
 		_turning = true
+		_refresh_exit_floor()
 		_refresh_fade(true)
 		for connector: KitConnector in _connectors.values():
 			connector.set_usable(false)
@@ -547,7 +565,7 @@ func _pose_figure(
 	if riding:
 		centre = swing * centre
 	else:
-		centre = centre.lerp(Layout.cell_to_world(to), ease_in_out(progress))
+		centre = centre.lerp(Layout.cell_to_world(to), ease_on_foot(progress))
 	figure.play(CharacterMotion.while_moving(from, to, riding))
 	# Riders turn at the room's pace. Walkers turn first, then just walk.
 	var turned := ease_in_out(progress) if riding else minf(1.0, progress / TURN_SHARE)
@@ -590,7 +608,13 @@ func _pose_caught(progress: float) -> void:
 
 func _move_between(figure: FigureView, from: Transform3D, to: Transform3D, progress: float, turned: float) -> void:
 	var yaw := lerp_angle(from.basis.get_euler().y, to.basis.get_euler().y, turned)
-	figure.transform = Transform3D(Basis(Vector3.UP, yaw), from.origin.lerp(to.origin, ease_in_out(progress)))
+	figure.transform = Transform3D(Basis(Vector3.UP, yaw), from.origin.lerp(to.origin, ease_on_foot(progress)))
+
+
+## Gentler than ease_in_out, whose middle is three times the average speed:
+## fine for a room, a teleport for legs.
+static func ease_on_foot(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
 
 
 ## Slow start and stop. Same curve as motion.ts.

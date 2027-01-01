@@ -114,7 +114,7 @@ func _test_feet_keep_up(look: CharacterLook) -> void:
 	var last: Dictionary[String, Vector3] = {}
 	for frame in range(1, frames + 1):
 		var before := model.position.z
-		model.position.z = VaultView.ease_in_out(float(frame) / frames) * Layout.ROOM_PITCH * 3.0
+		model.position.z = VaultView.ease_on_foot(float(frame) / frames) * Layout.ROOM_PITCH * 3.0
 		var moved := model.position.z - before
 		model.advance(FRAME, moved)
 		for bone: String in ["ball_l", "ball_r"]:

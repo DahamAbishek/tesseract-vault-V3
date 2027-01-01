@@ -32,6 +32,8 @@ uniform float floor_albedo_mean = 0.5;
 
 // Below 1 while the view is limited to another floor, or a door is opening.
 instance uniform float fade = 1.0;
+// Colour of this room's painted marks. Without one the accent colour is used.
+instance uniform vec4 mark_tint : source_color = vec4(0.0);
 // Lights up a doorway the player can step through.
 instance uniform float glow = 0.0;
 
@@ -55,10 +57,12 @@ vec3 tinted(vec3 texel, vec3 wanted, float mean) {
 }
 
 void fragment() {
-	vec3 albedo = tinted(texture(albedo_map, UV).rgb, COLOR.a > 0.5 ? tint : accent_tint, albedo_mean);
+	vec3 albedo = tinted(texture(albedo_map, UV).rgb, COLOR.a > 0.5 ? tint : (mark_tint.a > 0.5 ? mark_tint.rgb : accent_tint), albedo_mean);
 	vec3 bumps = texture(normal_map, UV).rgb;
 	if (has_floor_look) {
-		albedo = mix(albedo, tinted(texture(floor_albedo_map, UV).rgb, floor_tint, floor_albedo_mean), floorness);
+		// Painted marks stay visible on the floor.
+		float plated = floorness * step(0.5, COLOR.a);
+		albedo = mix(albedo, tinted(texture(floor_albedo_map, UV).rgb, floor_tint, floor_albedo_mean), plated);
 		bumps = mix(bumps, texture(floor_normal_map, UV).rgb, floorness);
 	}
 	ALBEDO = albedo;

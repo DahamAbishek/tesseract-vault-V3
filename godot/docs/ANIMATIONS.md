@@ -31,10 +31,10 @@ We use the versions without root motion. Godot drops `_Loop` from a clip's name 
 
 ## Feet and distance
 
-A step covers 5.36 m in 0.36 s. The walk clip covers 0.98 m/s, so it would need 13 times its normal speed. The jog covers 5.9 m/s.
+A step covers 5.36 m in 0.9 s, about 6 m/s. That is a jog: the jog clip covers 5.9 m/s on its own, so it now plays at close to its natural speed. The walk clip covers 0.98 m/s, so walking would need about 3 s per step at a brisk pace.
 
 While someone travels, the clip is moved on by the **distance covered**, not by time. So the feet keep up through the slow start, the fast middle and the slow end. `run_anim.gd` checks it by crossing rooms with the real easing and measuring how far a planted foot slides.
 
 ## Clothes
 
-`CharacterModel` colours each vertex by the bone that moves it (jacket, trousers, boots, gloves) and pushes it out 1 to 2 cm. Guards get a cap instead of hair. Skin, faces and hair keep the pack's own textures.
+`Garments` cuts a jacket, trousers and boots from the model's own skin. Each is a separate shell, smoothed so that no muscles show, with open hems. They move with the same skeleton, so every clip fits. On top come rigid pieces on single bones: a cap, vest, radio, belt and holster for guards, a backpack and belt for the player. All of it is made here, so there is nothing to license. Skin, faces and hair keep the pack's own textures.

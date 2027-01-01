@@ -173,3 +173,24 @@ Everything is well inside the budget, so nothing was cut or optimised further.
 - Labels for "LOCKED" and "GOLD" overlap in the same room.
 - Close zoom runs under the HUD.
 - A real torch in the hand of a suspicious guard would explain the pose.
+
+## After your answers
+
+1. **Exit ("do the best you can think").** The rules stay as they are and the marker stays on the shell. What wins is standing in that *room* with the gold, so the room's floor now has green brackets too. They are dim at first and light up once you have the gold. A solid wall behind the marker no longer matters.
+2. **Rooms.** Each room wears painted marks for the floor it started on: bottom plain, middle rust corners, top slate sides. They travel with the room, and the shapes differ as well as the colours. They tell three groups apart, not 27 rooms.
+3. **Clothes.** Jacket, trousers and boots are cut from the model's own skin as separate shells, with gear on top. Guards wear a vest, belt and holster. The player has a backpack.
+4. **Slower steps.** Steps and patrols take 0.9 s (were 0.36 and 0.5), and the arrest 1.1 s (was 0.8). **Question 4 above is wrong:** 0.9 s is still about 6 m/s, a jog and not a walk. Walking needs about 3 s. The jog now plays at close to its natural speed.
+
+Tests after these changes, all with 0 failures: PARITY 2904, UNIT 182, SMOKE 1675, PLAY 62, ORBIT 1045, KIT 18812, ASSETS 184, ANIM 2904, VISION 3198. Planted bugs: marks by the wrong axis, 360 failures. Exit brackets in the wrong room, 4 failures.
+
+Speed, same measurement as above:
+
+    PERF still: average 2.22 ms, worst frame 5.4 ms, 99% under 3.30 ms, worst second 439 fps
+    PERF turning: average 2.29 ms, worst frame 46.7 ms, 99% under 3.53 ms, worst second 367 fps
+    PERF draw calls: 588
+    PERF video memory: 465 MB
+    PERF RESULT: 3 checks, 0 failures
+
+**Slow frames.** Single frames of about 44 ms, over the 25 ms limit, turned up in 3 of 7 runs of the new code. They came at a different moment each time, with nothing starting or loading. Four later runs had none above 25 ms, and the previous commit had none that long in 5 runs (worst 15 ms). That looks like the PC and not the game, but it isn't proven.
+
+Pictures: `docs/screens/p2b/`, `docs/screens/characters/`.

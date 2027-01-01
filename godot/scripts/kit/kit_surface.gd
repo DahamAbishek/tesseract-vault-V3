@@ -68,6 +68,11 @@ func strip(centre: Vector3, half_width: float, half_height: float) -> void:
 	_rectangle(centre, Vector3.RIGHT * half_width, Vector3.UP * half_height, Vector3.FORWARD)
 
 
+## A flat patch that faces along z, `facing` being 1 or -1.
+func patch(centre: Vector3, half_u: Vector3, half_v: Vector3, facing: float) -> void:
+	_rectangle(centre, half_u, half_v, Vector3.BACK * facing)
+
+
 ## A flat plate that shows from both sides.
 func plate(centre: Vector3, half_u: Vector3, half_v: Vector3) -> void:
 	var normal := half_u.cross(half_v).normalized()

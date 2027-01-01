@@ -17,14 +17,18 @@ var _leaves: Dictionary[String, MeshInstance3D] = {}
 ## How far each door leaf is closed, 0..1.
 var _leaf_amounts: Dictionary[String, float] = {}
 var _fade := 1.0
+## Which painted marks this room wears. It keeps them wherever it is turned to.
+var pattern := 0
 var _lock_label: Label3D
 
 
-func _init() -> void:
+func _init(with_pattern: int = 0) -> void:
+	pattern = with_pattern
 	for face in VaultTypes.DIRECTIONS:
 		var outward := Vector3(VaultTypes.DIRECTION_VECTOR[face])
 		var at := Transform3D(Layout.face_basis(face), outward * (Layout.ROOM_SIZE - Layout.PANEL_THICKNESS) / 2.0)
 		_faces[face] = _add_piece(at)
+		_faces[face].set_instance_shader_parameter("mark_tint", Palette.ROOM_MARK[pattern])
 		_leaves[face] = _add_piece(at)
 		_leaves[face].mesh = KitMeshes.door_leaf()
 		set_leaf(face, 0.0)
@@ -51,7 +55,7 @@ func show_room(new_room: VaultRoom, cell: Vector3i, show_lock: bool, open_direct
 	for face in _faces:
 		var direction := _direction_of(face)
 		var is_door := room.faces[direction] == VaultTypes.DOOR
-		_faces[face].mesh = KitMeshes.door_frame() if is_door else KitMeshes.wall()
+		_faces[face].mesh = KitMeshes.door_frame(pattern) if is_door else KitMeshes.wall(pattern)
 		if not is_door:
 			set_leaf(face, 0.0)
 		elif direction not in open_directions:
@@ -92,7 +96,7 @@ func _direction_of(face: String) -> String:
 func posed_faces() -> Dictionary[String, String]:
 	var posed: Dictionary[String, String] = {}
 	for face in _faces:
-		posed[_direction_of(face)] = VaultTypes.WALL if _faces[face].mesh == KitMeshes.wall() else VaultTypes.DOOR
+		posed[_direction_of(face)] = VaultTypes.WALL if _faces[face].mesh == KitMeshes.wall(pattern) else VaultTypes.DOOR
 	return posed
 
 
@@ -101,7 +105,7 @@ func posed_looks() -> Dictionary[String, Look]:
 	var posed: Dictionary[String, Look] = {}
 	for face in _faces:
 		var look := Look.OPEN
-		if _faces[face].mesh == KitMeshes.wall():
+		if _faces[face].mesh == KitMeshes.wall(pattern):
 			look = Look.WALL
 		elif _leaves[face].visible:
 			look = Look.CLOSED

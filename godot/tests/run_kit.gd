@@ -32,6 +32,8 @@ func run() -> void:
 					_main.session.play(VaultMove.rotate(axis, layer, clockwise))
 					_check_picture("level %d after %s%d %s" % [level + 1, axis, layer, clockwise])
 	_test_turns_on_top_of_each_other()
+	_test_room_marks()
+	_test_exit_room()
 	_test_materials()
 	_test_lighting()
 	_test_textures()
@@ -78,6 +80,35 @@ func _test_turns_on_top_of_each_other() -> void:
 	for i in 40:
 		_main.session.play(VaultMove.rotate(VaultTypes.AXES[i % 3], (i * 2) % 3, i % 4 != 0))
 		_check_picture("turn %d in a row" % (i + 1))
+
+
+## Rooms keep their marks wherever they go. Each room carries a tag through the
+## rules, so the state itself says where it came from.
+func _test_room_marks() -> void:
+	_main.session.start_level(0)
+	var state := _main.session.view.state.copy()
+	var rooms: Dictionary[String, VaultRoom] = {}
+	for key in state.rooms:
+		rooms[key] = state.rooms[key].copy()
+		rooms[key].room_type = str(VaultTypes.key_to_coord(key).y)
+	state.set_rooms(rooms)
+	state.set_guards([] as Array[VaultGuard])
+	_main.session.start_from(GameView.describe(state))
+	for i in 20:
+		_main.session.play(VaultMove.rotate(VaultTypes.AXES[i % 3], (i * 2) % 3, i % 4 != 0))
+		for room_view in _main.vault_view.room_views():
+			var cell := Vector3i((room_view.position / Layout.ROOM_PITCH).round()) + Vector3i.ONE
+			var started_on := int(_main.session.view.state.room_at(cell).room_type)
+			check(room_view.pattern == started_on, "turn %d: room %s wears marks %d, not %d" % [i + 1, cell, room_view.pattern, started_on])
+
+
+func _test_exit_room() -> void:
+	for level in _main.session.level_count():
+		_main.session.start_level(level)
+		var at: Vector3 = _main.vault_view._exit_floor.position
+		var cell := Vector3i((at / Layout.ROOM_PITCH).round()) + Vector3i.ONE
+		check(cell == _main.session.view.state.exit_position, "level %d: the exit room is %s" % [level + 1, cell])
+		check(_main.vault_view._exit_floor.visible, "level %d: the exit room is marked" % (level + 1))
 
 
 func _test_materials() -> void:

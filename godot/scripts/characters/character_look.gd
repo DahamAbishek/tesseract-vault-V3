@@ -8,6 +8,8 @@ var jacket := Color.BLACK
 var trousers := Color.BLACK
 var boots := Color("#17181b")
 var gloves := Color.TRANSPARENT
+## Belt, vest, holster or backpack.
+var gear := Color("#1e2024")
 var has_cap := false
 
 
@@ -16,6 +18,7 @@ static func player() -> CharacterLook:
 	look.model = "Female"
 	look.jacket = Color("#3d3a40")
 	look.trousers = Color("#8b8474")
+	look.gear = Color("#6b5f4c")
 	return look
 
 

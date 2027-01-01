@@ -15,6 +15,11 @@ const OPENING_HALF := Layout.DOORWAY / 2.0
 ## How far a door frame stands proud of the wall.
 const FRAME_RELIEF := 0.04
 const PANEL_RECESS := 0.03
+const MARK_RELIEF := 0.004
+## Inner edge of the painted marks on a wall. Wider than a door frame allows.
+const WALL_MARK_HALF := 1.42
+const CORNER_MARK := 0.8
+const SIDE_MARK := 1.5
 const BRACE_WIDTH := 0.22
 const GRATING_BARS := 11
 const GRATING_BAR_WIDTH := 0.06
@@ -31,20 +36,22 @@ static func _shared(key: String, build: Callable) -> Mesh:
 
 # --- room faces --------------------------------------------------------------------
 
-static func wall() -> Mesh:
-	return _shared("wall", func() -> Mesh:
+## `pattern` is 0..2, see _add_marks.
+static func wall(pattern: int = 0) -> Mesh:
+	return _shared("wall %d" % pattern, func() -> Mesh:
 		var mesh := ArrayMesh.new()
 		var panel := KitSurface.new()
 		panel.ring(TRIM_HALF, 0.0, SKIN - PANEL_RECESS, 1.0)
 		panel.ring(TRIM_HALF, 0.0, -SKIN, -1.0)
+		_add_marks(panel, pattern, -SKIN - MARK_RELIEF, WALL_MARK_HALF)
 		panel.add_to(mesh, KitMaterials.panel())
 		_add_trim(mesh)
 		return mesh)
 
 
 ## A door's frame, with the opening left empty.
-static func door_frame() -> Mesh:
-	return _shared("door_frame", func() -> Mesh:
+static func door_frame(pattern: int = 0) -> Mesh:
+	return _shared("door_frame %d" % pattern, func() -> Mesh:
 		var mesh := ArrayMesh.new()
 		_add_trim(mesh)
 		var depth := SKIN + FRAME_RELIEF
@@ -52,6 +59,8 @@ static func door_frame() -> Mesh:
 		for side: float in [1.0, -1.0]:
 			frame.ring(TRIM_HALF, OPENING_HALF, side * depth, side)
 			frame.tube(TRIM_HALF, side * SKIN, side * depth, 1.0)
+		for side: float in [1.0, -1.0]:
+			_add_marks(frame, pattern, side * (depth + MARK_RELIEF), OPENING_HALF + 0.01)
 		frame.add_to(mesh, KitMaterials.door_frame())
 		var gasket := KitSurface.new()
 		gasket.tube(OPENING_HALF, -depth, depth, -1.0)
@@ -63,6 +72,28 @@ static func door_frame() -> Mesh:
 			grating.strip(Vector3(0.0, at, -SKIN), OPENING_HALF, GRATING_BAR_WIDTH / 2.0)
 		grating.add_to(mesh, KitMaterials.grating())
 		return mesh)
+
+
+## Paint that tells rooms apart: 0 is plain, 1 has marked corners, 2 has marked
+## sides. Shape first, colour second, and the same after any quarter turn.
+##
+## In the same surface as what it is painted on, so the order is fixed.
+static func _add_marks(surface: KitSurface, pattern: int, z: float, inner: float) -> void:
+	if pattern == 0:
+		return
+	var outer := TRIM_HALF - 0.01
+	var middle := (outer + inner) / 2.0
+	var wide := outer - inner
+	surface.is_accent = true
+	for quarter in 4:
+		var turn := Basis(Vector3.BACK, quarter * PI / 2.0)
+		if pattern == 2:
+			surface.patch(turn * Vector3(0.0, middle, z), turn.x * SIDE_MARK / 2.0, turn.y * wide / 2.0, signf(z))
+			continue
+		surface.patch(turn * Vector3(outer - CORNER_MARK / 2.0, middle, z), turn.x * CORNER_MARK / 2.0, turn.y * wide / 2.0, signf(z))
+		var arm := (CORNER_MARK - wide) / 2.0
+		surface.patch(turn * Vector3(middle, inner - arm, z), turn.x * wide / 2.0, turn.y * arm, signf(z))
+	surface.is_accent = false
 
 
 static func _add_trim(mesh: ArrayMesh) -> void:
@@ -132,6 +163,19 @@ static func key() -> Mesh:
 		surface.box(Vector3(0.22, 0.2, 0), Vector3(0.34, 0.16, 0.14))
 		surface.box(Vector3(0.18, 0.48, 0), Vector3(0.26, 0.16, 0.14))
 		surface.hoop(Vector3(0, 1.28, 0), 0.38, 0.2, 0.16)
+		var mesh := ArrayMesh.new()
+		surface.add_to(mesh, null)
+		return mesh)
+
+
+## Four brackets on the floor of the room you have to reach.
+static func exit_floor() -> Mesh:
+	return _shared("exit_floor", func() -> Mesh:
+		var surface := KitSurface.new()
+		for quarter in 4:
+			var turn := Basis(Vector3.UP, quarter * PI / 2.0)
+			surface.box(turn * Vector3(1.0, 0.0, 1.35), Vector3(0.84, 0.03, 0.14), turn)
+			surface.box(turn * Vector3(1.35, 0.0, 0.93), Vector3(0.14, 0.03, 0.7), turn)
 		var mesh := ArrayMesh.new()
 		surface.add_to(mesh, null)
 		return mesh)
