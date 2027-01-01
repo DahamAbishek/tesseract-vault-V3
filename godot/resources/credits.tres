@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="CreditsData" format=3]
+
+[ext_resource type="Script" path="res://scripts/app/credits_data.gd" id="1_hwshk"]
+
+[resource]
+script = ExtResource("1_hwshk")
+ledger_sha256 = "a7199f2e573b01ccc0e32861c35455678976ca9a2c81ecc8ee6b34da4207f5ba"
+entries = Array[Dictionary]([{
+"author": "ambientCG",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Concrete 034 (1K JPG)",
+"path": "assets/textures/Concrete034/",
+"source": "https://ambientcg.com/view?id=Concrete034"
+}, {
+"author": "ambientCG",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Diamond Plate 008 C (1K JPG)",
+"path": "assets/textures/DiamondPlate008C/",
+"source": "https://ambientcg.com/view?id=DiamondPlate008C"
+}, {
+"author": "ambientCG",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Painted Metal 004 (1K JPG)",
+"path": "assets/textures/PaintedMetal004/",
+"source": "https://ambientcg.com/view?id=PaintedMetal004"
+}, {
+"author": "ambientCG",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Metal 009 (1K JPG)",
+"path": "assets/textures/Metal009/",
+"source": "https://ambientcg.com/view?id=Metal009"
+}, {
+"author": "ambientCG",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Rubber 004 (1K JPG)",
+"path": "assets/textures/Rubber004/",
+"source": "https://ambientcg.com/view?id=Rubber004"
+}, {
+"author": "Sergej Majboroda",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "Empty Warehouse 01 (1K HDR)",
+"path": "assets/hdri/empty_warehouse_01/",
+"source": "https://polyhaven.com/a/empty_warehouse_01"
+}, {
+"author": "Quaternius",
+"kind": "Characters and animation",
+"licence": "CC0 1.0",
+"name": "Universal Base Characters [Standard]",
+"path": "assets/characters/universal_base_characters/",
+"source": "https://quaternius.com/packs/universalbasecharacters.html"
+}, {
+"author": "Quaternius",
+"kind": "Characters and animation",
+"licence": "CC0 1.0",
+"name": "Universal Animation Library [Standard]",
+"path": "assets/animations/universal_animation_library/",
+"source": "https://quaternius.com/packs/universalanimationlibrary.html"
+}, {
+"author": "Quaternius",
+"kind": "Characters and animation",
+"licence": "CC0 1.0",
+"name": "Universal Animation Library 2 [Standard]",
+"path": "assets/animations/universal_animation_library_2/",
+"source": "https://quaternius.com/packs/universalanimationlibrary2.html"
+}, {
+"author": "Quaternius",
+"kind": "Characters and animation",
+"licence": "CC0 1.0",
+"name": "The nine clips in use",
+"path": "assets/animations/vault_clips/",
+"source": "https://quaternius.com/packs/universalanimationlibrary.html"
+}, {
+"author": "original work, made for this game by tools/make_grade.gd",
+"kind": "Textures and light",
+"licence": "CC0 1.0",
+"name": "The colour grade, a 32-step colour table",
+"path": "assets/look/vault_grade/",
+"source": "https://github.com/DahamAbishek/tesseract-vault-V3"
+}, {
+"author": "The Barlow Project Authors (Jeremy Tribby)",
+"kind": "Fonts",
+"licence": "OFL 1.1",
+"name": "Barlow Regular and Medium",
+"path": "assets/fonts/barlow/",
+"source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+}, {
+"author": "The Barlow Project Authors (Jeremy Tribby)",
+"kind": "Fonts",
+"licence": "OFL 1.1",
+"name": "Barlow Condensed SemiBold",
+"path": "assets/fonts/barlow_condensed/",
+"source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+}, {
+"author": "IBM Corp.",
+"kind": "Fonts",
+"licence": "OFL 1.1",
+"name": "IBM Plex Mono Medium",
+"path": "assets/fonts/ibm_plex_mono/",
+"source": "https://github.com/google/fonts/tree/main/ofl/ibmplexmono"
+}, {
+"author": "see its README.md",
+"kind": "Everything else",
+"licence": "MIT",
+"name": "Godot AI editor plugin 4.6.8",
+"path": "addons/godot_ai/",
+"source": "https://github.com/hi-godot/godot-ai"
+}, {
+"author": "Andrea Calabró",
+"kind": "Everything else",
+"licence": "CC-BY 4.0",
+"name": "Godot project icon",
+"path": "icon.svg",
+"source": "https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt"
+}])

@@ -71,3 +71,77 @@ Pictures use 0.03. I did not touch the limit. People, icons, treasure and the ex
 QUALITY has 13 checks more: haze is off in every tier, and the switch only works in Cinematic.
 
 The six hero shots were taken again. The floors now read as three bands, cool on top, neutral, warm at the bottom, with a soft glow around the vault. In the win shot two rooms on the left of the top floor glow warm: they were turned up from below.
+
+## M1: app shell, theme, HUD
+
+**What there is now.** `scenes/app.tscn` is the main scene. `App` owns one state machine (`AppFlow`, a table with no nodes in it), the screens, and the only instance of `scenes/main.tscn`, which also serves as the picture behind the menu. `main.tscn` started on its own still behaves as before, and all the older runners use it that way.
+
+**The HUD is now two rails** beside the picture, as tall as the window, built from containers. I chose reserved bands over clamping the zoom, by this sum: at the default view the vault already fills the window's height, so a clamp that keeps it clear of the HUD would allow no zooming in at all. Between the rails there are 740 units at 16:9, and the vault needs 734. The rails are solid, not 88% like the other panels: through 88% a bright guard icon would still glimmer.
+
+**Keys.** Every key is in one table (`GameKeys`), goes from there into the `InputMap`, and both the HUD and the controls screen are written from that. Two things changed in the app, not in `main.tscn` on its own: `Esc` pauses, so "pick no layer" moved to `0`, and `T` asks first once the run has moves.
+
+**LOCKED and GOLD** no longer touch: LOCKED is raised on screen, not in the world, so it holds from every side.
+
+**What the pictures show** (`docs/screens/p4/m1/`). Dark rails with thin lines, condensed capitals, a large turn number. The amber triangle for "a guard sees you" is the only colour in the rails. At the closest zoom the picture is simply cut by the rails. The first version had menu text 30 units from the edge, which was too close on a 21:9 window. `run_ui` found that, not I. At 21:9 there is a lot of black beside the vault.
+
+    UI RESULT: 91980 checks, 0 failures   (screens)
+    UI RESULT: 580 checks, 0 failures     (flow)
+    planted (goal text laid over the level name): UI RESULT: 83832 checks, 327 failures
+
+UI runs in two halves, `--part=screens` and `--part=flow`, which can run side by side.
+
+**Edits to older tests**
+
+- `run_quality.gd` compares the Flat tier with Phase 2's pictures, and those contain the old HUD. It now compares only the part that neither HUD covers (x 480-1440, y 0-930 of 1920x1080). The limit of 2.0 is unchanged. Worst: 1.94.
+- `run_assets.gd` accepts "OFL 1.1", only under `assets/fonts/`, and only with `OFL.txt` next to the font.
+
+## M2: menus, settings, credits
+
+**Settings.** `AppSettings` holds every setting, its default and what is allowed. A file is checked value by value. A file with `Object(...)` or `Resource(...)` in it is refused unread, because Godot's `ConfigFile` can create objects from those.
+
+- **The window** starts as the largest 16:9 size that fits. Changing its size or mode asks "Keep these settings?" and goes back after 10 s.
+- **Interface size** is 100, 115 or 130%. A larger interface makes the rails wider, so the lens widens to keep the whole vault in view, and the key list goes (it is on the controls screen). The vault gets smaller.
+- **Pace** is in: all beat lengths come from one table. A whole game at Fast passes the no-snap check.
+- **Reduce motion** stops lamp flicker, dust, grain and the turning menu picture.
+- Values have arrows on both sides instead of drop-down lists.
+
+**Your data folder** is now `%APPDATA%\TesseractVault`. Nothing depended on the old one, which only held the engine's logs and caches. I left it where it is.
+
+**Credits** come from `ASSETS.md` through `tools/make_credits.gd`. A test fails if the ledger has changed since.
+
+**A bug worth knowing:** Godot switches `_process` back on when a node becomes ready. The "Keep these settings?" countdown started by itself and opened the settings over the menu. `run_ui` caught it.
+
+**What the pictures show** (`docs/screens/p4/m2/`). The menu is a panel on the left with the dimmed vault on the right. Settings fit on one page with room to spare on the right. The credits scroll.
+
+    SETTINGS RESULT: 236 checks, 0 failures
+    planted (ranges not enforced): SETTINGS RESULT: 236 checks, 2 failures
+    UI RESULT: 152896 checks, 0 failures  (screens, now also at 130%)
+
+Switching tiers in the menu against starting at that tier differs by 0.011, 0.003 and 0.004 of 255 (Low, Medium, High). The limit is 1. `run_settings.gd` needs a window, because it reads the real window back.
+
+## M3: saves, scores, level select
+
+**A save is a list of moves**, with the level, the level's fingerprint (SHA-256 of its data), the turn count, the time and the format. It is loaded by playing the moves through the rules, so a file can only ever produce a state the rules can reach. The best score is stored the same way: the record counts only if replaying its moves really wins in that many turns.
+
+**Writing.** The new file is written beside the old one, read back, checked, and only then takes its place. The old one stays as `.bak`. Loading falls back to it. Creating a file took 15 to 30 ms on this laptop, which would be a visible hitch in a beat, so saving happens on another thread. The frame it happens in now loses at most 0.1 ms. Loading, deleting and quitting wait for it.
+
+**A loaded run looks like the played one.** Which way each room lies and which lamp it brought along are not in the rules' state. Loading therefore runs every turn to its end pose while the picture is black. A test compares every room, doorway, person and item with the same run played live, in all four levels.
+
+**Choices I made**
+
+- `N` and `B` go on with the other level's saved run if it has one. A single key should not throw a run away.
+- A run counts as "in progress" on its card only after its first turn.
+- A save may have at most 2000 moves, which still load in about a second.
+- Scores written by a newer version are left alone, and the game then runs without saving scores.
+
+**What the pictures show** (`docs/screens/p4/m3/`). Four equal cards in one row: name, best turns in large figures, and one grey line with the state. The state is words only, so "Completed" does not stand out much. The two questions are the same small dialog as in the pause menu. The level behind is dimmed and does not disturb.
+
+    SAVE RESULT: 2786 checks, 0 failures
+    SAVE fuzz: 500 damaged files in 1080 ms, 5 still good, 495 refused
+    SAVE speed: 300 saves, median 0.0 ms, worst 0.1 ms
+    planted (turn count not checked): SAVE RESULT: 2731 checks, 1 failures
+    planted (a tie replaces the best): SAVE RESULT: 2731 checks, 2 failures
+    UI RESULT: 157008 checks, 0 failures   (screens)
+    UI RESULT: 635 checks, 0 failures      (flow, with Continue after closing the app)
+
+**One test was changed after it failed.** The fuzz pass took 11.3 s on a busy machine, over its limit of 10 s. Nearly all of that was opening files that had just been written, 10 ms each and more under load. Now all 500 damaged saves go through the same loading code in memory, and every tenth also through a real file, where both must agree. The limit is still 10 s.

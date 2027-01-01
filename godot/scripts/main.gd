@@ -2,6 +2,14 @@ class_name Main
 extends Node3D
 ## Wires the keyboard, the session, the vault and the HUD together. The camera,
 ## light and everything in the vault are built here, so main.tscn stays tiny.
+##
+## Started on its own it is the whole game, which is how the tests run it. The
+## app shell sets `in_app` first, starts the levels itself and owns the menus.
+
+signal turn_finished(view: GameView)
+## GameKeys.RESTART, NEXT_LEVEL or PREVIOUS_LEVEL. Only sent in the app, which
+## may have to ask first and fades the picture while a level is built.
+signal level_wanted(what: StringName)
 
 const STEP_KEYS: Dictionary[Key, String] = {
 	KEY_W: ViewOrientation.UP_RIGHT,
@@ -36,6 +44,15 @@ var camera := Camera3D.new()
 var orbit := OrbitRig.new()
 var lighting: LightingRig
 var quality: QualityManager
+## Set before this enters the tree.
+var in_app := false
+## Off while a menu is open.
+var listening := true
+## Whether F1 to F11 switch effects.
+var dev_keys := true
+## Multiples of the normal speed.
+var orbit_speed := 1.0
+var zoom_speed := 1.0
 ## A turn is still playing. Input is ignored until it has finished.
 var busy := false
 
@@ -43,13 +60,18 @@ var _hud := Hud.new()
 
 
 func _ready() -> void:
+	GameKeys.add_to_input_map()
+	_hud.standalone = not in_app
+	_hud.lens_changed.connect(func(fov: float) -> void: camera.fov = fov)
 	_add_camera_and_light()
 	add_child(vault_view)
 	add_child(_hud)
 	session.game_started.connect(_on_game_started)
+	session.game_resumed.connect(_on_game_resumed)
 	session.turn_played.connect(_on_turn_played)
 	session.move_rejected.connect(func(message: String) -> void: _hud.add_events([message]))
-	session.start_level(0)
+	if not in_app:
+		session.start_level(0)
 
 
 func _add_camera_and_light() -> void:
@@ -79,24 +101,27 @@ func _apply_orbit() -> void:
 
 ## Looking around costs nothing, so it works during a turn too.
 func _unhandled_input(event: InputEvent) -> void:
+	if not listening:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		# The vault follows the hand: dragging right turns it right.
-		orbit.orbit(-motion.relative.x * Layout.ORBIT_DRAG_SPEED, motion.relative.y * Layout.ORBIT_DRAG_SPEED)
+		var speed := Layout.ORBIT_DRAG_SPEED * orbit_speed
+		orbit.orbit(-motion.relative.x * speed, motion.relative.y * speed)
 	var button := event as InputEventMouseButton
 	if button != null and button.pressed:
 		if button.button_index == MOUSE_BUTTON_WHEEL_UP:
-			orbit.zoom(1.0)
+			orbit.zoom(zoom_speed)
 		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			orbit.zoom(-1.0)
+			orbit.zoom(-zoom_speed)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	# Holding a key must not burn several turns.
-	if busy or not key.pressed or key.echo or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
+	if not listening or busy or not key.pressed or key.echo or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
 		return
-	if _handle_debug_key(key.physical_keycode) or _handle_key(key.physical_keycode):
+	if (dev_keys and _handle_debug_key(key.physical_keycode)) or _handle_action(_action_of(key)):
 		get_viewport().set_input_as_handled()
 
 
@@ -115,60 +140,61 @@ func _handle_debug_key(code: Key) -> bool:
 	return true
 
 
-## Physical key positions, so WASD works on any keyboard layout.
-func _handle_key(code: Key) -> bool:
-	match code:
-		RESTART:
-			session.restart()
-		NEXT_LEVEL:
-			session.start_level(session.level_number + 1)
-		PREVIOUS_LEVEL:
-			session.start_level(session.level_number - 1)
-		FLOOR_ONLY:
+## On its own there is no pause, and Escape keeps its first meaning.
+func _action_of(key: InputEventKey) -> StringName:
+	if not in_app and key.physical_keycode == CLEAR_LAYER:
+		return GameKeys.LAYER_NONE
+	return GameKeys.action_of(key)
+
+
+func _handle_action(action: StringName) -> bool:
+	match action:
+		GameKeys.RESTART, GameKeys.NEXT_LEVEL, GameKeys.PREVIOUS_LEVEL:
+			_change_level(action)
+		GameKeys.FLOOR_ONLY:
 			vault_view.toggle_floor_only()
 			if vault_view.floor_only:
 				orbit.snap_to_corner()
-		SIGHT_MARKS:
+		GameKeys.SIGHT_MARKS:
 			vault_view.show_marks = not vault_view.show_marks
-		DEFAULT_VIEW:
+		GameKeys.DEFAULT_VIEW:
 			orbit.snap_home()
-		NEXT_CORNER:
+		GameKeys.NEXT_CORNER:
 			orbit.snap_to_corner(1)
-		PREVIOUS_CORNER:
+		GameKeys.PREVIOUS_CORNER:
 			orbit.snap_to_corner(-1)
-		CLEAR_LAYER:
+		GameKeys.LAYER_NONE:
 			_select_layer(null)
 		_:
-			return _handle_move_key(code)
+			return _handle_move(action)
 	return true
 
 
-func _handle_move_key(code: Key) -> bool:
+func _change_level(what: StringName) -> void:
+	if in_app:
+		level_wanted.emit(what)
+	elif what == GameKeys.RESTART:
+		session.restart()
+	else:
+		session.start_level(session.level_number + (1 if what == GameKeys.NEXT_LEVEL else -1))
+
+
+func _handle_move(action: StringName) -> bool:
 	if session.view.state.status != VaultTypes.IN_PROGRESS:
 		return false
-	var number := _layer_number(code)
-	if number > 0:
-		_select_layer(Layer.from_number(number))
-	elif STEP_KEYS.has(code):
-		session.play(VaultMove.step(ViewOrientation.direction_for(STEP_KEYS[code], orbit.control_frame())))
-	elif code == WAIT:
+	if action.begins_with(GameKeys.LAYER):
+		_select_layer(Layer.from_number(int(action.trim_prefix(GameKeys.LAYER))))
+	elif action.begins_with(GameKeys.STEP):
+		session.play(VaultMove.step(ViewOrientation.direction_for(action.trim_prefix(GameKeys.STEP), orbit.control_frame())))
+	elif action == GameKeys.WAIT:
 		session.play(VaultMove.wait())
-	elif code == GRAB:
+	elif action == GameKeys.GRAB:
 		session.play(VaultMove.interact())
-	elif code == TURN_CLOCKWISE or code == TURN_COUNTER_CLOCKWISE:
-		_turn_selected_layer(code == TURN_CLOCKWISE)
+	elif action == GameKeys.TURN_CLOCKWISE or action == GameKeys.TURN_COUNTER_CLOCKWISE:
+		_turn_selected_layer(action == GameKeys.TURN_CLOCKWISE)
 	else:
 		return false
 	return true
-
-
-## 1..9 from the top row or the number pad, 0 for any other key.
-func _layer_number(code: Key) -> int:
-	if code >= KEY_1 and code <= KEY_9:
-		return code - KEY_0
-	if code >= KEY_KP_1 and code <= KEY_KP_9:
-		return code - KEY_KP_0
-	return 0
 
 
 func _turn_selected_layer(looks_clockwise: bool) -> void:
@@ -192,12 +218,46 @@ func _on_game_started(view: GameView) -> void:
 	_refresh_hud()
 
 
+## Runs every turn to its end pose at once, and so ends up exactly where playing
+## it did: which way each room lies, and which lamp and marks it brought along,
+## are not in the position itself.
+func _on_game_resumed(views: Array[GameView], moves: Array[VaultMove]) -> void:
+	_select_layer(null)
+	_hud.clear_log()
+	vault_view.start(views[0])
+	vault_view.instant = true
+	for i in moves.size():
+		vault_view.play_turn(moves[i], views[i + 1])
+		_hud.add_events(views[i + 1].events)
+	vault_view.instant = false
+	_refresh_hud()
+
+
+## Ends the turn that is playing at once. For leaving a level in the middle of it.
+func finish_turn() -> void:
+	var was_instant := vault_view.instant
+	vault_view.instant = true
+	while busy:
+		await get_tree().process_frame
+	vault_view.instant = was_instant
+
+
+## The camera where the orbit says it is now. For a jump, which has no glide.
+func show_orbit() -> void:
+	_apply_orbit()
+
+
+func show_hud(shown: bool) -> void:
+	_hud.visible = shown
+
+
 func _on_turn_played(_before: VaultState, move: VaultMove, view: GameView) -> void:
 	busy = true
 	await vault_view.play_turn(move, view)
 	_hud.add_events(view.events)
 	_refresh_hud()
 	busy = false
+	turn_finished.emit(view)
 
 
 func _refresh_hud() -> void:

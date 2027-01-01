@@ -41,6 +41,8 @@ const CAUGHT_GROWTH := 0.8
 ## Farther than this from where the next state wants it counts as a snap.
 const SNAP_TOLERANCE := 0.001
 
+## Length of every beat, as a share of DURATION. A setting.
+var pace := 1.0
 ## Skips the animation time but still runs every beat to its end pose.
 var instant := false
 var floor_only := false:
@@ -520,12 +522,12 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 		for connector: KitConnector in _connectors.values():
 			connector.set_usable(false)
 	var progress := 1.0 if instant else 0.0
-	while progress < 1.0:
+	while progress < 1.0 and not instant:
 		await get_tree().process_frame
-		progress = minf(1.0, progress + minf(get_process_delta_time(), MAX_DELTA) / DURATION[beat])
+		progress = minf(1.0, progress + minf(get_process_delta_time(), MAX_DELTA) / (DURATION[beat] * pace))
 		_pose(beat, target, move, progress)
 	if instant:
-		_pose(beat, target, move, progress)
+		_pose(beat, target, move, 1.0)
 	else:
 		# Let the end pose be drawn before the next state replaces it.
 		await get_tree().process_frame
@@ -605,7 +607,7 @@ func _pose(beat: Beat, target: VaultState, move: VaultMove, progress: float) -> 
 				target.guards[i].position, target.guards[i].facing, _guard_side(target, i))
 
 	if beat == Beat.GRAB:
-		_player.play(CharacterMotion.taking(DURATION[Beat.GRAB]))
+		_player.play(CharacterMotion.taking(DURATION[Beat.GRAB] * pace))
 		_pose_grab(_gold if target.has_objective and not _state.has_objective else _key, progress)
 	if beat == Beat.CAUGHT:
 		_pose_caught(progress)

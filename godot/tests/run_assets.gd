@@ -7,6 +7,8 @@ const LEDGER := "res://ASSETS.md"
 const ASSETS := "res://assets"
 const COLUMNS: Array[String] = ["path", "name", "author", "source url", "licence", "retrieved", "modified", "used for", "evidence"]
 const ALLOWED_LICENCES: Array[String] = ["CC0", "MIT", "Apache-2.0", "CC-BY"]
+## Fonts may also have this one, if its text lies next to them (Phase 4).
+const FONT_LICENCE := "OFL 1.1"
 ## Non-commercial, share-alike and "personal use" terms are never allowed.
 const BANNED: Array[String] = ["NC", "-SA", "GPL", "personal"]
 
@@ -24,7 +26,11 @@ func run() -> void:
 		listed[path] = true
 		check(_exists("res://" + path), "%s is in the ledger but not on disk" % path)
 		check(row["source url"].begins_with("https://"), "%s has no source URL" % path)
-		check(ALLOWED_LICENCES.any(func(licence: String) -> bool: return row["licence"].begins_with(licence)),
+		var is_font := path.begins_with("assets/fonts/")
+		if is_font:
+			check(FileAccess.file_exists("res://%s/OFL.txt" % path), "%s has no licence text" % path)
+		check(ALLOWED_LICENCES.any(func(licence: String) -> bool: return row["licence"].begins_with(licence))
+				or is_font and row["licence"] == FONT_LICENCE,
 				"%s has the licence '%s'" % [path, row["licence"]])
 		check(not BANNED.any(func(word: String) -> bool: return word in row["licence"]), "%s has a banned licence" % path)
 		for column in COLUMNS:

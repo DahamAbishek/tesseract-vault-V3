@@ -113,7 +113,7 @@ func _set_volumetric(density: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if preset.dust and not Determinism.is_on():
+	if preset.dust and not Determinism.holds_still():
 		_drift += delta
 		RoomDust.shared_material().set_shader_parameter("drift", _drift)
 

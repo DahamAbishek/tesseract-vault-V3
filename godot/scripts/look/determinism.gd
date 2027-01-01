@@ -9,6 +9,14 @@ extends RefCounted
 
 const FLAG := "--deterministic"
 
+## The player's "Reduce motion": what only decorates stands still as well.
+## Steps, turns and alarms go on, because they say something.
+static var reduce_motion := false
+
 
 static func is_on() -> bool:
 	return FLAG in OS.get_cmdline_user_args()
+
+
+static func holds_still() -> bool:
+	return is_on() or reduce_motion

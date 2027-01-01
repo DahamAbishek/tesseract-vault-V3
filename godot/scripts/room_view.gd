@@ -18,6 +18,9 @@ var _leaves: Dictionary[String, KitPiece] = {}
 var _leaf_amounts: Dictionary[String, float] = {}
 var _fade := 1.0
 ## Which painted marks this room wears. It keeps them wherever it is turned to.
+## In the label's own pixels, of which a metre has 200.
+const LOCK_OFFSET := 124.0
+
 var pattern := 0
 ## The cell it started in. Whatever differs from room to room follows from it,
 ## so that it stays with the room.
@@ -45,6 +48,8 @@ func _init(with_pattern: int = 0, from_cell: Vector3i = Vector3i.ZERO) -> void:
 		set_leaf(face, 0.0)
 	_lock_label = Palette.label("LOCKED", Palette.KEY, 96)
 	# In the room's very centre, so a turn can't move it relative to the room.
+	# The offset is upward on SCREEN: clear of the word GOLD from every side.
+	_lock_label.offset.y = LOCK_OFFSET
 	add_child(_lock_label)
 
 

@@ -4,10 +4,10 @@
 | --- | --- |
 | M0 Orient, baseline, inventory, trial export | done. Open: the budget run needs mains power |
 | Your answers to Phase 3 (lamp colour per layer, haze for pictures) | done |
-| M1 App shell, theme, HUD | next |
-| M2 Menus, settings, credits | |
-| M3 Saves, scores, level select | |
-| M4 Audio | |
+| M1 App shell, theme, HUD | done |
+| M2 Menus, settings, credits | done |
+| M3 Saves, scores, level select | done |
+| M4 Audio | next |
 | M5 Windows export, release check, documents | |
 
 **Open problems**

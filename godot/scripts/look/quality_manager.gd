@@ -21,7 +21,17 @@ func _init(lighting: LightingRig) -> void:
 	_lighting = lighting
 
 
-## For a menu. Flat is left out: it exists for tests.
+## What a settings screen offers. Cinematic is for pictures: it costs far more
+## than it shows while playing.
+static func menu_tiers() -> Array[String]:
+	return tier_names().filter(func(name: String) -> bool: return name != LookPresets.CINEMATIC)
+
+
+static func is_asked_for() -> bool:
+	return LaunchOptions.value_of(ARGUMENT, OS.get_cmdline_user_args()) != ""
+
+
+## Flat is left out: it exists for tests.
 static func tier_names() -> Array[String]:
 	return [LookPresets.LOW, LookPresets.MEDIUM, LookPresets.HIGH, LookPresets.CINEMATIC]
 
@@ -60,6 +70,12 @@ func _look() -> LookPreset:
 func next_tier() -> void:
 	var names := tier_names()
 	set_tier(names[(names.find(tier) + 1) % names.size()])
+
+
+## After "Reduce motion" has changed.
+func refresh() -> void:
+	RoomLamp.is_still = Determinism.holds_still()
+	_lighting.apply(_look())
 
 
 static func asked_for() -> String:

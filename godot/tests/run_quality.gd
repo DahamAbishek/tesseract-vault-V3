@@ -14,6 +14,7 @@ const BEFORE := "res://docs/screens/p3/before/"
 ## Mean difference from the "before" set, 0..255.
 const FLAT_LIMIT := 2.0
 const ROOMS := 27
+const WORLD := Rect2i(480, 0, 960, 930)
 
 ## What must be active, read back from the engine and not from the preset.
 const EXPECTED: Dictionary[String, Dictionary] = {
@@ -145,9 +146,15 @@ func _shoot(shot: String, settle: int = SETTLE_FRAMES) -> void:
 	await frames(settle)
 	var before := Image.load_from_file(ProjectSettings.globalize_path(BEFORE + shot + ".webp"))
 	before.convert(Image.FORMAT_RGB8)
-	var mean: float = compare(before, await picture())["mean"]
+	var mean: float = compare(_world_only(before), _world_only(await picture()))["mean"]
 	_worst_flat = maxf(_worst_flat, mean)
 	check(mean < FLAT_LIMIT, "flat: %s is off by %.3f" % [shot, mean])
+
+
+## Without the HUD, which Phase 4 rebuilt: the part that neither the old panels
+## nor the new rails nor the message at the bottom cover.
+static func _world_only(image: Image) -> Image:
+	return image.get_region(WORLD)
 
 
 # --- the budget -------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ func _init() -> void:
 
 func apply(preset: LookPreset) -> void:
 	visible = preset.grain > 0.0 or preset.vignette > 0.0
-	set_process(visible and preset.grain > 0.0 and not Determinism.is_on())
+	set_process(visible and preset.grain > 0.0 and not Determinism.holds_still())
 	_material.set_shader_parameter("grain", preset.grain)
 	_material.set_shader_parameter("vignette", preset.vignette)
 
