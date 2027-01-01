@@ -17,10 +17,17 @@ instance uniform vec4 rim : source_color = vec4(0.0);
 instance uniform float rim_strength = 0.0;
 // See LookPreset.person_lift.
 instance uniform float lift = 0.0;
+// What dark cloth gives back on top of its own colour: a thin cold sheen.
+const vec3 SHEEN = vec3(0.10, 0.125, 0.16);
+// From close by there is no need for it. The same distances as in halo.gdshader.
+const float NEAR = 11.0;
+const float FAR = 25.0;
 
 void fragment() {
-	float covered = has_clothes ? COLOR.a : 0.0;
-	vec3 cloth = pow(COLOR.rgb, vec3(2.2));
+	float covered = has_clothes ? clamp(COLOR.a, 0.0, 1.0) : 0.0;
+	// Antialiasing can push a colour just below zero at a triangle's edge, and a
+	// power of that is no number at all. Glow would turn it into a white blob.
+	vec3 cloth = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	ALBEDO = mix(texture(albedo_map, UV).rgb, cloth, covered);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	// Cloth hides the muscles underneath.
@@ -28,6 +35,6 @@ void fragment() {
 	ROUGHNESS = mix(texture(roughness_map, UV).g, 0.85, covered);
 	SPECULAR = 0.3;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
-	EMISSION = rim.rgb * rim_strength * edge + ALBEDO * lift;
+	EMISSION = rim.rgb * rim_strength * edge + (ALBEDO + SHEEN * covered) * lift * mix(0.35, 1.0, smoothstep(NEAR, FAR, length(VERTEX)));
 	ALPHA = 1.0;
 }

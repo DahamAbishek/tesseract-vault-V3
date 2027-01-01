@@ -8,6 +8,7 @@ var environment := Environment.new()
 var key := DirectionalLight3D.new()
 
 var _world := WorldEnvironment.new()
+var _film := FilmOverlay.new()
 var _vault: VaultView
 ## Green means the exit. It hangs low in the exit room, as a child of whichever
 ## room is there, and is out while a turn carries that room away.
@@ -16,6 +17,9 @@ var _exit_glow := OmniLight3D.new()
 ## room look watched or a door look open.
 var _player_fill := OmniLight3D.new()
 
+var _drift := 0.0
+
+const GRADE := preload("res://assets/look/vault_grade/vault_grade.png")
 const EXIT_GLOW_DROP := 1.1
 const EXIT_GLOW_REACH := 2.8
 const PLAYER_FILL_REACH := 2.4
@@ -34,6 +38,7 @@ func _init() -> void:
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 80.0
 	add_child(key)
+	add_child(_film)
 	environment.background_mode = Environment.BG_COLOR
 	environment.sky = preload("res://scenes/lighting/warehouse_sky.tres")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -69,15 +74,40 @@ func apply(new_preset: LookPreset) -> void:
 	key.shadow_enabled = preset.key_shadows
 	environment.background_energy_multiplier = preset.sky_energy
 	KitMaterials.apply_look(preset)
+	_film.apply(preset)
+	_finish_picture()
 	if _vault != null:
 		_light_rooms()
 
 
+func _finish_picture() -> void:
+	# The others bend the guards' colours toward each other. Measured, see the report.
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	environment.glow_enabled = preset.glow > 0.0
+	environment.glow_intensity = preset.glow
+	environment.glow_hdr_threshold = LookPreset.GLOW_FROM
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.adjustment_enabled = preset.grade
+	environment.adjustment_color_correction = GRADE if preset.grade else null
+	var viewport := get_viewport()
+	viewport.msaa_3d = preset.msaa
+	viewport.scaling_3d_scale = preset.render_scale
+
+
+func _process(delta: float) -> void:
+	if preset.dust and not Determinism.is_on():
+		_drift += delta
+		RoomDust.shared_material().set_shader_parameter("drift", _drift)
+
+
 func _light_rooms() -> void:
 	for room: RoomView in _vault.rooms().values():
+		room.set_dust(preset.dust)
 		room.set_lamp(preset.lamps, preset.lamp_energy, preset.tube_energy)
 	for person in _vault.people():
-		person.model.set_lift(preset.person_lift)
+		person.set_look(preset)
+	Halo.shared_material().set_shader_parameter("strength", preset.halo)
+	_vault.set_item_halos(preset.halo > 0.0)
 	for treasure in _vault.treasures():
 		treasure.emission_energy_multiplier = preset.treasure_glow
 	_light_player()

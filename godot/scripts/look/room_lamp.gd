@@ -50,13 +50,11 @@ var _time := 0.0
 ## `origin` is the cell the room starts in, and decides everything that
 ## differs from lamp to lamp.
 func _init(origin: Vector3i) -> void:
-	# Toward the two ceiling edges that the default view looks at.
-	var sideways := Vector3.LEFT if (origin.x + origin.z) % 2 == 0 else Vector3.FORWARD
-	var toward := Vector3.UP + sideways
+	var toward := offset_of(origin) / OFFSET
 	_seed = origin.x + 3 * origin.y + 9 * origin.z
 	set_process(is_tired())
 	var color := COOL if (origin.x + 3 * origin.y + 5 * origin.z) % COOL_EVERY == 0 else WARM
-	light.position = toward * OFFSET
+	light.position = offset_of(origin)
 	light.omni_range = REACH
 	light.omni_attenuation = FALLOFF
 	light.light_color = color
@@ -69,13 +67,18 @@ func _init(origin: Vector3i) -> void:
 	_tube.mesh = BoxMesh.new()
 	(_tube.mesh as BoxMesh).size = Vector3(TUBE_WIDTH, TUBE_WIDTH, TUBE_LENGTH)
 	_tube.position = toward * TUBE_EDGE
-	_tube.rotation.y = 0.0 if sideways.x != 0.0 else PI / 2.0
+	_tube.rotation.y = 0.0 if toward.x != 0.0 else PI / 2.0
 	_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var glass := StandardMaterial3D.new()
 	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glass.albedo_color = color
 	_tube.material_override = glass
 	add_child(_tube)
+
+
+## Toward one of the two ceiling edges that the default view looks at.
+static func offset_of(origin: Vector3i) -> Vector3:
+	return (Vector3.UP + (Vector3.LEFT if (origin.x + origin.z) % 2 == 0 else Vector3.FORWARD)) * OFFSET
 
 
 static func layer_of(origin: Vector3i) -> int:

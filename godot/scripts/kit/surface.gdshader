@@ -22,6 +22,7 @@ uniform float floor_opacity = 0.7;
 // surfaces at the same depth have no fixed drawing order, one surface does.
 uniform vec3 accent_tint : source_color = vec3(0.6);
 uniform vec3 accent_opacity = vec3(0.14, 0.75, 0.9);
+uniform float accent_light = 0.0;
 
 // A second look for surfaces that turn into walkable floor.
 uniform bool has_floor_look = false;
@@ -47,6 +48,11 @@ const float SHADE_REACH = 0.45;
 uniform float edge_hold = 0.0;
 uniform float edge_light = 0.0;
 const float HOLD_REACH = 0.22;
+// The far side of the vault sinks into haze. Measured from the vault's middle,
+// so zooming doesn't change it.
+uniform float haze = 0.0;
+uniform vec3 haze_color : source_color = vec3(0.1, 0.13, 0.18);
+const float VAULT_RADIUS = 9.0;
 
 varying float opacity;
 varying float nearness;
@@ -85,10 +91,12 @@ void fragment() {
 	ALBEDO = albedo * shade.x * shade.y;
 	// The same for light that comes from everywhere: reflections and ambient.
 	AO = shade.x * shade.y;
+	float depth = -VERTEX.z - length(CAMERA_POSITION_WORLD);
+	FOG = vec4(haze_color, haze * smoothstep(-VAULT_RADIUS, VAULT_RADIUS, depth));
 	NORMAL_MAP = bumps;
 	ROUGHNESS = texture(roughness_map, UV).r;
 	METALLIC = metallic;
-	EMISSION = vec3(0.75, 0.9, 1.0) * glow + vec3(0.72, 0.82, 1.0) * edge_light;
+	EMISSION = vec3(0.75, 0.9, 1.0) * glow + vec3(0.72, 0.82, 1.0) * edge_light + albedo * accent_light * step(COLOR.a, 0.5);
 	float hold = edge_hold * nearness * exp(-max(min(from_edge.x, from_edge.y), 0.0) / HOLD_REACH);
 	ALPHA = clamp((opacity + hold) * (1.0 + glow) * fade, 0.0, 1.0);
 }

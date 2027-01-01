@@ -23,6 +23,7 @@ var pattern := 0
 ## so that it stays with the room.
 var origin := Vector3i.ZERO
 var lamp: RoomLamp
+var dust: RoomDust
 var _lock_label: Label3D
 
 
@@ -81,6 +82,16 @@ func set_lamp(wanted: bool, energy: float, tube_energy: float) -> void:
 		lamp = null
 	if lamp != null:
 		lamp.set_energy(energy, tube_energy)
+
+
+func set_dust(wanted: bool) -> void:
+	if wanted and dust == null:
+		dust = RoomDust.new(origin)
+		dust.set_instance_shader_parameter("lamp", RoomLamp.offset_of(origin))
+		add_child(dust)
+	elif not wanted and dust != null:
+		dust.free()
+		dust = null
 
 
 ## 0 is out of the way, 1 is shut.

@@ -15,6 +15,10 @@
 | Left-drag, wheel | Look around, zoom | no |
 | `Left` / `Right` | Glide to the next corner view | no |
 | `C` | Glide back to the default view | no |
+| `F1`–`F10` | Debug: switch one effect off or on (see below) | no |
+| `F11` | Debug: next quality tier | no |
+
+The effects, in order: `F1` lamps, `F2` exit and player light, `F3` people and icon backing, `F4` wall profile, `F5` glow, `F6` grade, `F7` grain and vignette, `F8` haze, `F9` dust, `F10` antialiasing. Off means back to the Phase 2 value. Changing the tier switches everything on again.
 
 Keys are physical positions, so they sit in the same place on any keyboard. Game keys are ignored while a turn plays. The camera always works.
 

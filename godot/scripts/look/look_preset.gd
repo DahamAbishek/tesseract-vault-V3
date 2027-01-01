@@ -10,8 +10,15 @@ var title := "Flat"
 const EFFECTS: Dictionary[String, Array] = {
 	"lamps": ["lamps"],
 	"exit and player light": ["exit_glow", "player_fill"],
-	"wall profile": ["panel_opacity", "trim_opacity", "frame_opacity", "leaf_opacity", "cross_opacity",
+	"people and icon backing": ["person_lift", "rim_boost", "icon_backing", "halo"],
+	"wall profile": ["cross_light", "panel_opacity", "trim_opacity", "frame_opacity", "leaf_opacity", "cross_opacity",
 			"edge_hold", "edge_light", "corner_shade"],
+	"glow": ["glow"],
+	"grade": ["grade"],
+	"grain and vignette": ["grain", "vignette"],
+	"haze": ["haze"],
+	"dust": ["dust"],
+	"antialiasing": ["msaa", "render_scale"],
 }
 
 
@@ -51,6 +58,12 @@ var treasure_glow := 0.08
 ## Share of a person's own colour that shows without any light on them, so a
 ## dark uniform never sinks into a dark room.
 var person_lift := 0.0
+## Times the light along a person's outline.
+var rim_boost := 1.0
+## How dark the disc behind a state icon is.
+var icon_backing := 0.0
+## How dark the soft patch behind people and treasure is.
+var halo := 0.0
 
 # --- the kit shader --------------------------------------------------------------------
 
@@ -67,3 +80,25 @@ var cross_opacity := Vector3(0.14, 0.75, 0.9)
 var edge_hold := 0.0
 ## A faint light along the edges of every room: what makes 27 boxes countable.
 var edge_light := 0.0
+## A faint light on the X of a closed door, so it is never lost in the dark.
+var cross_light := 0.0
+
+# --- after the picture is drawn ----------------------------------------------------------
+
+## Bloom around whatever is brighter than GLOW_FROM.
+var glow := 0.0
+## Just above white. State colours and lit walls stay below it, tubes don't.
+const GLOW_FROM := 1.15
+## The colour table on or off. Its strength is set in tools/make_grade.gd.
+var grade := false
+## Most a pixel moves is half of this.
+var grain := 0.0
+var vignette := 0.0
+## How far the back of the vault sinks into haze. In the kit's shader, so that
+## people, icons and treasure are never hazed.
+var haze := 0.0
+var haze_color := Color(0.1, 0.13, 0.18)
+var dust := false
+var msaa := Viewport.MSAA_4X
+## Above 1 draws more pixels than the screen has.
+var render_scale := 1.0

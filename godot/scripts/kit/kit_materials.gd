@@ -24,11 +24,14 @@ static func apply_look(preset: LookPreset) -> void:
 	for material: ShaderMaterial in [panel(), trim(), door_frame(), gasket(), door_leaf(), grating(), rail(), walkway()]:
 		material.set_shader_parameter("corner_shade", preset.corner_shade)
 		material.set_shader_parameter("edge_hold", preset.edge_hold)
+		material.set_shader_parameter("haze", preset.haze)
+		material.set_shader_parameter("haze_color", preset.haze_color)
 	_set_opacity(panel(), preset.panel_opacity)
 	_set_opacity(trim(), preset.trim_opacity)
 	_set_opacity(door_frame(), preset.frame_opacity)
 	_set_opacity(door_leaf(), preset.leaf_opacity)
 	door_leaf().set_shader_parameter("accent_opacity", preset.cross_opacity)
+	door_leaf().set_shader_parameter("accent_light", preset.cross_light)
 	trim().set_shader_parameter("edge_light", preset.edge_light)
 
 

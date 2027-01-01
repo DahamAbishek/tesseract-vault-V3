@@ -14,9 +14,12 @@ const BACKGROUND := Color("#14161b")
 
 ## Draw order over the see-through panels, which write no depth and would
 ## otherwise tint everything behind them. Higher is drawn later.
+const ORDER_HALO := 1
 const ORDER_MARK := 2
 const ORDER_THING := 5
 const ORDER_TEXT := 8
+## The dark disc behind an icon covers text, never an icon.
+const ORDER_PLATE := 9
 const ORDER_ICON := 10
 
 ## Never the only cue: each state has its own icon shape too (Shapes.state_icon).

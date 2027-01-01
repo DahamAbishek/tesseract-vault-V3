@@ -23,6 +23,8 @@ const NEXT_LEVEL := KEY_N
 const PREVIOUS_LEVEL := KEY_B
 const DEFAULT_VIEW := KEY_C
 const SIGHT_MARKS := KEY_M
+## Debug: the next quality tier. F1 to F10 switch single effects.
+const NEXT_TIER := KEY_F11
 const NEXT_CORNER := KEY_RIGHT
 const PREVIOUS_CORNER := KEY_LEFT
 
@@ -94,8 +96,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	# Holding a key must not burn several turns.
 	if busy or not key.pressed or key.echo or key.ctrl_pressed or key.alt_pressed or key.meta_pressed:
 		return
-	if _handle_key(key.physical_keycode):
+	if _handle_debug_key(key.physical_keycode) or _handle_key(key.physical_keycode):
 		get_viewport().set_input_as_handled()
+
+
+## Switches one effect off or on, to compare. In the order of LookPreset.EFFECTS.
+func _handle_debug_key(code: Key) -> bool:
+	var number := code - KEY_F1
+	var effects := LookPreset.EFFECTS.keys()
+	if code == NEXT_TIER:
+		quality.next_tier()
+		_hud.add_events(["Quality: %s" % quality.tier])
+	elif number >= 0 and number < effects.size():
+		var is_on := quality.toggle_effect(effects[number])
+		_hud.add_events(["%s: %s" % [effects[number], "on" if is_on else "off"]])
+	else:
+		return false
+	return true
 
 
 ## Physical key positions, so WASD works on any keyboard layout.

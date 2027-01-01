@@ -66,6 +66,11 @@ static func state_icon(detection: String) -> Mesh:
 	return _shared("ring", _build_ring)
 
 
+## A dark disc behind an icon, so it reads in front of a lamp too.
+static func backing() -> Mesh:
+	return _shared("backing", func() -> Mesh: return _polygon(RING_SEGMENTS, 0.66, 0.0))
+
+
 ## Points down at the player.
 static func player_icon() -> Mesh:
 	return _shared("pointer", func() -> Mesh: return _polygon(3, 0.45, -PI / 2.0))

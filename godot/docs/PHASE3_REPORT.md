@@ -106,3 +106,74 @@ Planted bug (the lamp is a child of the vault, not of its room): 9536 failures.
 **Flat still matches the "before" pictures:** the mean difference is 0.81 of 255 at worst. What differs is the drawing order.
 
 **Edit to a Phase 2 test:** `run_kit.gd` switches to the Flat tier first, because it checks that there is exactly one light and that every surface in a room is a kit surface. No expected value changed.
+
+## M3: post-processing and atmosphere
+
+I wrote the readability test before choosing effects, so that it could decide. Flat itself never reached 3:1: its icons go down to 1.00, the player to 1.52.
+
+**What people and icons needed.** More light on the vault made them harder to find, not easier. Each person, the gold and the key now have a soft dark patch behind them, and each icon a dark disc. Dark cloth gives back a little more light, less so from close by, where it looked ghostly.
+
+| Effect | Decision | GPU | Why |
+| --- | --- | --- | --- |
+| Tonemapper | **Linear** | 0 | See the next table |
+| Exposure | fixed at 1 | 0 | |
+| Glow | on from Medium, 0.2, from 1.15 up | 0.45 ms | Only tubes and lamp reflections pass the threshold. At 0.35 it cost door contrast. It is barely visible from the default view |
+| Grade | on, every tier | 0.00 ms | Original 32-step table (`tools/make_grade.gd`). Greys lose 38% of their colour, strong colours keep theirs |
+| Grain | High and up, 1.5% | 0.00 ms | At 3% it lowered every contrast a little |
+| Vignette | on, every tier, 0.3 | 0.00 ms | Touches the corners only |
+| Haze | on, every tier, 0.12 | 0.00 ms | In the kit shader, so people, icons and treasure are never hazed |
+| Dust | High and up, 14 motes per room | 0.00 ms | Children of the room; they stand still in tests |
+| Lamp flicker | three tired tubes (since M2) | 0 | Belongs to the room, so it turns with it |
+| Antialiasing | MSAA 2x at Low, 4x at Medium and High, 8x plus 1.5x supersampling at Cinematic | see below | |
+| SSAO, SSIL, SSR | cut in M1 | | They change no pixel here |
+| Volumetric haze | cut | 0.4 to 0.5 ms | It greys the icons and the black around the vault, and with temporal reprojection it smears (0.21 in a turn, 0.56 in an orbit). I tested fog over the whole scene, not separate `FogVolume`s |
+| Chromatic aberration | cut | | It needs a copy of the screen and blurs icon edges |
+| Decals | cut | | Rooms already wear marks and grime, and clutter is this view's main problem |
+
+"0.00 ms" means under the noise, about 0.06 ms. On/off sheets, top on and bottom off: `docs/screens/p3/m3_effects/`. The antialiasing sheet shows no difference because Flat has MSAA 4x too.
+
+**Tonemappers**, before the final numbers were set. Weakest contrast in any view, and the smallest distance between two guard states compared with Flat (the limit is 90%):
+
+| | Guard | Alerted icon | Exit | Guard colours |
+| --- | --- | --- | --- | --- |
+| Linear | 1.55 | 2.90 | 3.6 | pass |
+| Filmic | 1.88 | 2.54 | 2.9 | 89% |
+| Reinhard | 1.61 | 2.30 | 2.8 | 82% |
+| ACES | 2.03 | 3.4 | 3.9 | 90%, just under |
+| AgX | 1.84 | 2.88 | 3.1 | 62% |
+
+ACES has the best contrast, but it moves blue and amber toward each other and crushes the background to black. Linear is the only one that leaves the state colours alone.
+
+**Antialiasing**, in the middle of a turn. "Error" is the difference from MSAA 8x with 2x supersampling. "Smear" is the difference between the moving picture and the same moment held still.
+
+| | Error | Smear, turn | Smear, orbit | GPU, whole frame |
+| --- | --- | --- | --- | --- |
+| None | 0.587 | 0 | 0 | 2.66 ms |
+| FXAA | 0.457 | 0 | 0 | 2.73 ms |
+| SMAA | 0.507 | 0 | 0 | 2.73 ms |
+| MSAA 2x | 0.437 | 0 | 0 | 2.93 ms |
+| **MSAA 4x** | 0.328 | 0 | 0 | 3.13 ms |
+| MSAA 4x + SMAA | 0.382 | 0 | 0 | 3.47 ms |
+| TAA | 0.330 | 0.705 | 0.977 | 3.37 ms |
+| FSR2 | 0.691 | 0.365 | 0.471 | 5.09 ms |
+| MSAA 4x, 1.5x pixels | 0.228 | 0 | 0 | 6.45 ms |
+
+TAA is no sharper than MSAA 4x and smears labels and people. The script for these two tables was a throwaway and is not in the repo.
+
+**A bug found on the way.** With MSAA, a colour at a triangle's edge could fall just below zero, and the person shader took a power of it, which is not a number. Glow turned that into white blobs over guards. Fixed in `person.gdshader`. The broken pixels could exist in Phase 2 too, but without glow nobody would notice them.
+
+**What the pictures show** (`docs/screens/p3/m3/`)
+
+- Everybody is found at once, in every view. The dark patches are visible as such if you look for them.
+- It is greyer and heavier than M2. Warm and cool rooms are still told apart.
+- Close up, the discs behind the icons are large and a little blunt.
+- Unaware beams are greyer than in M2.
+
+**The GI control numbers moved** since the M1 table (leaky lamps 10.394, now 4.545; Flat orbit 7.425, now 7.045). The M2 commit gives exactly the same new numbers, so they come from M2's walls, not from M3. All thresholds still hold.
+
+**Debug keys:** `F1` to `F10` switch single effects, `F11` the tier (`docs/CONTROLS.md`).
+
+    READABILITY RESULT: 753 checks, 0 failures   (low, medium)
+    READABILITY RESULT: 753 checks, 0 failures   (high, cinematic)
+    GI RESULT: 8 checks, 0 failures
+    PLAY RESULT: 62 checks, 0 failures   (High, and again at Low)

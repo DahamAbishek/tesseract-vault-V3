@@ -106,6 +106,8 @@ func _make_item(text: String, color: Color, mesh: Mesh) -> Node3D:
 	var label := Palette.label(text, color, 128)
 	label.position.y = mesh.get_aabb().end.y + 0.45
 	item.add_child(label)
+	# Third, so that whoever asks for the body still finds it first.
+	item.add_child(Halo.new(Vector2(2.8, 2.6), mesh.get_aabb().end.y / 2.0))
 	add_child(item)
 	return item
 
@@ -160,6 +162,11 @@ func rooms() -> Dictionary[Vector3i, RoomView]:
 ## Null while a turn is carrying rooms about, or before the first game.
 func exit_room() -> RoomView:
 	return null if _turning or _state == null else _rooms[_state.exit_position]
+
+
+func set_item_halos(shown: bool) -> void:
+	for item: Node3D in [_gold, _key]:
+		(item.get_child(2) as Halo).visible = shown
 
 
 func treasures() -> Array[StandardMaterial3D]:
