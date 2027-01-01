@@ -43,8 +43,13 @@ uniform float corner_shade = 0.0;
 // Half the inside of a room, and how far the shade reaches from the edge.
 const float INNER_HALF = 1.84;
 const float SHADE_REACH = 0.45;
+// Extra solidity of a near wall toward its edges, and a faint light there.
+uniform float edge_hold = 0.0;
+uniform float edge_light = 0.0;
+const float HOLD_REACH = 0.22;
 
 varying float opacity;
+varying float nearness;
 varying vec2 from_edge;
 varying float floorness;
 
@@ -58,7 +63,8 @@ void vertex() {
 	from_edge = INNER_HALF - abs(VERTEX.xy);
 	// A floor is only solid from above. Seen from below it is a front wall.
 	vec3 solid = COLOR.a > 0.5 ? vec3(front_opacity, back_opacity, floor_opacity) : accent_opacity;
-	opacity = mix(mix(solid.y, solid.z, floorness), solid.x, smoothstep(-0.3, 0.3, toward_camera));
+	nearness = smoothstep(-0.3, 0.3, toward_camera);
+	opacity = mix(mix(solid.y, solid.z, floorness), solid.x, nearness);
 }
 
 // Keeps the texture's light and dark, and takes the colour from `wanted`.
@@ -77,9 +83,12 @@ void fragment() {
 	}
 	vec2 shade = 1.0 - corner_shade * exp(-max(from_edge, 0.0) / SHADE_REACH);
 	ALBEDO = albedo * shade.x * shade.y;
+	// The same for light that comes from everywhere: reflections and ambient.
+	AO = shade.x * shade.y;
 	NORMAL_MAP = bumps;
 	ROUGHNESS = texture(roughness_map, UV).r;
 	METALLIC = metallic;
-	EMISSION = vec3(0.75, 0.9, 1.0) * glow;
-	ALPHA = clamp(opacity * (1.0 + glow) * fade, 0.0, 1.0);
+	EMISSION = vec3(0.75, 0.9, 1.0) * glow + vec3(0.72, 0.82, 1.0) * edge_light;
+	float hold = edge_hold * nearness * exp(-max(min(from_edge.x, from_edge.y), 0.0) / HOLD_REACH);
+	ALPHA = clamp((opacity + hold) * (1.0 + glow) * fade, 0.0, 1.0);
 }

@@ -22,6 +22,8 @@ func run() -> void:
 	if not _main.is_node_ready():
 		await _main.ready
 	_main.vault_view.instant = true
+	# This test is about the kit alone, as Phase 2 built it: one light, no lamps.
+	_main.quality.set_tier(LookPresets.FLAT)
 	for level in _main.session.level_count():
 		_main.session.start_level(level)
 		_check_picture("level %d" % (level + 1))

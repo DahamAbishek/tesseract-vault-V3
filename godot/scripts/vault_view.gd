@@ -9,6 +9,10 @@ extends Node3D
 signal beat_ended(target: VaultState)
 ## There are new room nodes, standing in their places, and they need lights.
 signal rooms_built
+## The room nodes are about to go. Whatever must outlive them has to leave.
+signal rooms_leaving
+## The exit cell now shows `room`, or a turn has begun and it is nobody's (null).
+signal exit_room_changed(room: RoomView)
 
 enum Beat { ROTATE, STEP, GRAB, GUARDS, CAUGHT }
 
@@ -153,6 +157,25 @@ func rooms() -> Dictionary[Vector3i, RoomView]:
 	return _rooms
 
 
+## Null while a turn is carrying rooms about, or before the first game.
+func exit_room() -> RoomView:
+	return null if _turning or _state == null else _rooms[_state.exit_position]
+
+
+func treasures() -> Array[StandardMaterial3D]:
+	var materials: Array[StandardMaterial3D] = []
+	for item: Node3D in [_gold, _key]:
+		materials.append((item.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D)
+	return materials
+
+
+## The player first, then the guards.
+func people() -> Array[FigureView]:
+	var figures: Array[FigureView] = [_player]
+	figures.append_array(_guards)
+	return figures
+
+
 func show_view(view: GameView) -> void:
 	_legal_steps = view.legal_steps
 	_doorways = view.open_doorways
@@ -164,6 +187,7 @@ func show_view(view: GameView) -> void:
 
 ## `origins` says which starting cell each room comes from, if not its own.
 func _build(state: VaultState, origins: Dictionary[Vector3i, Vector3i] = {}) -> void:
+	rooms_leaving.emit()
 	for old: Node in _rooms.values() + _guards + _cones + _connectors.values():
 		old.queue_free()
 	_rooms.clear()
@@ -218,6 +242,7 @@ func _refresh_exit_floor() -> void:
 	(_exit_floor.material_override as StandardMaterial3D).albedo_color = Color(
 			Palette.EXIT, 0.95 if _state.has_objective else 0.4)
 	_exit_floor.visible = not _turning
+	exit_room_changed.emit(exit_room())
 
 
 func _show_state(state: VaultState) -> void:
@@ -711,6 +736,10 @@ func shown_doorways() -> Array[Array]:
 
 func _cell_at(at: Vector3) -> Vector3i:
 	return Vector3i((at / Layout.ROOM_PITCH).round()) + Vector3i.ONE
+
+
+func exit_cell() -> Vector3i:
+	return _state.exit_position
 
 
 ## The player first, then the guards.

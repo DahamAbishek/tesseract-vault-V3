@@ -23,6 +23,19 @@ static var _cache: Dictionary[String, ShaderMaterial] = {}
 static func apply_look(preset: LookPreset) -> void:
 	for material: ShaderMaterial in [panel(), trim(), door_frame(), gasket(), door_leaf(), grating(), rail(), walkway()]:
 		material.set_shader_parameter("corner_shade", preset.corner_shade)
+		material.set_shader_parameter("edge_hold", preset.edge_hold)
+	_set_opacity(panel(), preset.panel_opacity)
+	_set_opacity(trim(), preset.trim_opacity)
+	_set_opacity(door_frame(), preset.frame_opacity)
+	_set_opacity(door_leaf(), preset.leaf_opacity)
+	door_leaf().set_shader_parameter("accent_opacity", preset.cross_opacity)
+	trim().set_shader_parameter("edge_light", preset.edge_light)
+
+
+static func _set_opacity(material: ShaderMaterial, opacity: Vector3) -> void:
+	material.set_shader_parameter("front_opacity", opacity.x)
+	material.set_shader_parameter("back_opacity", opacity.y)
+	material.set_shader_parameter("floor_opacity", opacity.z)
 
 
 ## Walls. They turn into floor plate when they face down.

@@ -9,6 +9,18 @@ var key := DirectionalLight3D.new()
 
 var _world := WorldEnvironment.new()
 var _vault: VaultView
+## Green means the exit. It hangs low in the exit room, as a child of whichever
+## room is there, and is out while a turn carries that room away.
+var _exit_glow := OmniLight3D.new()
+## The one light a person carries. It lights people only, so it can't make a
+## room look watched or a door look open.
+var _player_fill := OmniLight3D.new()
+
+const EXIT_GLOW_DROP := 1.1
+const EXIT_GLOW_REACH := 2.8
+const PLAYER_FILL_REACH := 2.4
+## In front of the chest and a little above, in the player's own space.
+const PLAYER_FILL_AT := Vector3(0.0, 1.9, 1.2)
 
 
 func _init() -> void:
@@ -32,11 +44,21 @@ func _init() -> void:
 func attach(vault: VaultView) -> void:
 	_vault = vault
 	vault.rooms_built.connect(_light_rooms)
+	vault.exit_room_changed.connect(_move_exit_glow)
+	vault.rooms_leaving.connect(_move_exit_glow.bind(null))
+	_exit_glow.light_color = Palette.EXIT
+	_exit_glow.omni_range = EXIT_GLOW_REACH
+	_exit_glow.light_specular = 0.0
+	_player_fill.omni_range = PLAYER_FILL_REACH
+	_player_fill.position = PLAYER_FILL_AT
+	_player_fill.light_cull_mask = RoomLamp.SHARED_LAYER
+	_player_fill.light_specular = 0.0
 
 
 func apply(new_preset: LookPreset) -> void:
 	preset = new_preset
-	environment.background_color = preset.background
+	# The engine dims the background along with the sky.
+	environment.background_color = (preset.background.srgb_to_linear() * (1.0 / preset.sky_energy)).linear_to_srgb()
 	environment.ambient_light_color = preset.ambient_color
 	environment.ambient_light_energy = preset.ambient_energy
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if preset.ambient_sky > 0.0 \
@@ -45,6 +67,7 @@ func apply(new_preset: LookPreset) -> void:
 	key.light_color = preset.key_color
 	key.light_energy = preset.key_energy
 	key.shadow_enabled = preset.key_shadows
+	environment.background_energy_multiplier = preset.sky_energy
 	KitMaterials.apply_look(preset)
 	if _vault != null:
 		_light_rooms()
@@ -53,3 +76,46 @@ func apply(new_preset: LookPreset) -> void:
 func _light_rooms() -> void:
 	for room: RoomView in _vault.rooms().values():
 		room.set_lamp(preset.lamps, preset.lamp_energy, preset.tube_energy)
+	for person in _vault.people():
+		person.model.set_lift(preset.person_lift)
+	for treasure in _vault.treasures():
+		treasure.emission_energy_multiplier = preset.treasure_glow
+	_light_player()
+	_move_exit_glow(_vault.exit_room())
+
+
+func _light_player() -> void:
+	_move(_player_fill, _vault.people()[0] if preset.player_fill > 0.0 else null)
+	_player_fill.light_energy = preset.player_fill
+
+
+## Lights that are not in use stay out of the scene altogether.
+func _move(light: Light3D, to: Node3D) -> void:
+	if light.get_parent() == to:
+		return
+	if light.get_parent() != null:
+		light.get_parent().remove_child(light)
+	if to != null:
+		to.add_child(light)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_free_spare(_exit_glow)
+		_free_spare(_player_fill)
+
+
+## One that hangs on a room or a person goes with it, maybe already has.
+static func _free_spare(light: Variant) -> void:
+	if is_instance_valid(light) and (light as Node).get_parent() == null:
+		(light as Node).free()
+
+
+func _move_exit_glow(room: RoomView) -> void:
+	_move(_exit_glow, room if preset.exit_glow > 0.0 else null)
+	if _exit_glow.get_parent() == null:
+		return
+	# Down in the world, whichever way the room has been turned.
+	_exit_glow.position = room.home.basis.inverse() * (Vector3.DOWN * EXIT_GLOW_DROP)
+	_exit_glow.light_cull_mask = RoomLamp.SHARED_LAYER | RoomLamp.layer_of(room.origin)
+	_exit_glow.light_energy = preset.exit_glow

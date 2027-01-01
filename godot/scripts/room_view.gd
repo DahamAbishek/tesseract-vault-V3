@@ -71,13 +71,15 @@ func show_room(new_room: VaultRoom, cell: Vector3i, show_lock: bool, open_direct
 	_lock_label.visible = show_lock
 
 
-## Made on first use: the Flat look has no lamps.
+## The Flat look has no lamps at all.
 func set_lamp(wanted: bool, energy: float, tube_energy: float) -> void:
 	if wanted and lamp == null:
 		lamp = RoomLamp.new(origin)
 		add_child(lamp)
+	elif not wanted and lamp != null:
+		lamp.free()
+		lamp = null
 	if lamp != null:
-		lamp.visible = wanted
 		lamp.set_energy(energy, tube_energy)
 
 

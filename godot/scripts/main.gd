@@ -33,6 +33,7 @@ var vault_view := VaultView.new()
 var camera := Camera3D.new()
 var orbit := OrbitRig.new()
 var lighting: LightingRig
+var quality: QualityManager
 ## A turn is still playing. Input is ignored until it has finished.
 var busy := false
 
@@ -57,7 +58,8 @@ func _add_camera_and_light() -> void:
 	lighting = LIGHTING.instantiate()
 	add_child(lighting)
 	lighting.attach(vault_view)
-	lighting.apply(LookPreset.new())
+	quality = QualityManager.new(lighting)
+	quality.set_tier(QualityManager.asked_for())
 
 
 func _process(delta: float) -> void:

@@ -69,6 +69,12 @@ func set_rim(color: Color, strength: float) -> void:
 		mesh.set_instance_shader_parameter("rim_strength", strength)
 
 
+## How much of the person's own colour shows without any light.
+func set_lift(share: float) -> void:
+	for mesh in _tinted:
+		mesh.set_instance_shader_parameter("lift", share)
+
+
 func _process(delta: float) -> void:
 	var moved := 0.0 if _last_position == Vector3.INF else global_position.distance_to(_last_position)
 	_last_position = global_position

@@ -29,11 +29,22 @@ const WARM := Color("#ffc890")
 const COOL := Color("#cfe0f2")
 ## One room in this many has a cool tube.
 const COOL_EVERY := 4
+## One room in this many has a tired tube. Its light sags by this share, a few
+## times a minute, never enough to look like a signal.
+const TIRED_EVERY := 9
+const SAG := 0.22
+const SAG_SPEED := 2.3
+
+## Stands still for tests and pictures.
+static var is_still := Determinism.is_on()
 
 var light := OmniLight3D.new()
 
 var _tube := MeshInstance3D.new()
 var _energy := 1.0
+var _tube_energy := 1.0
+var _seed := 0
+var _time := 0.0
 
 
 ## `origin` is the cell the room starts in, and decides everything that
@@ -42,6 +53,8 @@ func _init(origin: Vector3i) -> void:
 	# Toward the two ceiling edges that the default view looks at.
 	var sideways := Vector3.LEFT if (origin.x + origin.z) % 2 == 0 else Vector3.FORWARD
 	var toward := Vector3.UP + sideways
+	_seed = origin.x + 3 * origin.y + 9 * origin.z
+	set_process(is_tired())
 	var color := COOL if (origin.x + 3 * origin.y + 5 * origin.z) % COOL_EVERY == 0 else WARM
 	light.position = toward * OFFSET
 	light.omni_range = REACH
@@ -71,7 +84,28 @@ static func layer_of(origin: Vector3i) -> int:
 
 func set_energy(energy: float, tube_energy: float) -> void:
 	_energy = energy
-	light.light_energy = energy
+	_tube_energy = tube_energy
+	_burn(1.0)
+
+
+func is_tired() -> bool:
+	return _seed % TIRED_EVERY == 4
+
+
+func _process(delta: float) -> void:
+	if not is_still:
+		_time += delta
+	_burn(brightness_at(_time + _seed) if not is_still else 1.0)
+
+
+## Mostly 1. Three waves that seldom meet make the sags irregular.
+static func brightness_at(time: float) -> float:
+	var waves := sin(time * SAG_SPEED) * sin(time * SAG_SPEED * 2.7) * sin(time * SAG_SPEED * 0.31)
+	return 1.0 - SAG * smoothstep(0.35, 0.8, waves)
+
+
+func _burn(brightness: float) -> void:
+	light.light_energy = _energy * brightness
 	# Unshaded colours may go above 1: that is what makes a tube glow.
 	var glass := _tube.material_override as StandardMaterial3D
-	glass.albedo_color = Color(light.light_color * tube_energy, 1.0)
+	glass.albedo_color = Color(light.light_color * _tube_energy * brightness, 1.0)

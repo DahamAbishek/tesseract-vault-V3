@@ -74,3 +74,35 @@ Planted bug (the chosen strategy with its lamps left in the world): "S1_LAMPS le
 **A Phase 2 bug this found.** See-through surfaces at exactly the same distance had no fixed drawing order, and at the diagonal views many are. Two identical vaults differed in up to 2% of their pixels. Phase 2 fixed one case of this (the X on doors). Now every surface is its own node with its own place in the order, and two builds of the same state are identical.
 
 **Edit to a Phase 2 test:** `run_kit.gd` looks inside each connector for its surfaces, because a kit piece is now one node per surface. No check or expected value changed. KIT went from 18812 to 23770 checks.
+
+## M2: lighting rig and look
+
+`LightingRig` (in `scenes/lighting/vault_lighting.tscn`) replaces the dev rig. Every number lives in a `LookPreset`, whose default values are Phase 2's look. That is the hidden Flat tier.
+
+**What was added**
+
+- **A lamp per room:** a tube along one edge and a light beside it. Three in four are warm, the rest cool. Three rooms have a tired tube that sags a little now and then.
+- **Wall profile:** far walls are 62% solid instead of 34%, so the concrete shows. Near walls are almost clear in the middle and hold on at their edges. Closed doors on near walls are 20% solid and their X 50% (they were 5% and 14%).
+- **Darker room edges and a faint light along the trim**, which is what makes the boxes countable.
+- **Green glow in the exit room, a soft light on the player.** The player's light reaches people only, never walls.
+- **People show half of their own colour without any light**, so a navy uniform does not sink into a dark room. The gold and the key give off some light of their own.
+
+**What the pictures show** (`docs/screens/p3/m2/`)
+
+- The 27 rooms can be counted at a glance from the default view, which was hard before. Straight on they read as three clean columns.
+- The player and all five guards stand out from the rooms around them. Closed doors read as doors on near walls too.
+- The tubes are the brightest thing after the icons. Seen through several floors they turn into brown bars, which is some clutter.
+- Room marks are fainter than in Phase 2, but still visible.
+- Room floors are darker than their walls, because the lamp hangs near the ceiling.
+
+**Cost** (GPU, each one switched off on its own, `tests/measure_effects.gd`): lamps 0.57 ms, exit and player light 0.03 ms, wall profile nothing measurable. On/off sheets: `docs/screens/p3/m2_effects/`.
+
+**Drawing order.** All 4 levels from 6 directions, each vault built twice, floor marks on: 0 pixels differ. This is the fix from M1 holding up.
+
+    LIGHTING RESULT: 181077 checks, 0 failures
+
+Planted bug (the lamp is a child of the vault, not of its room): 9536 failures.
+
+**Flat still matches the "before" pictures:** the mean difference is 0.81 of 255 at worst. What differs is the drawing order.
+
+**Edit to a Phase 2 test:** `run_kit.gd` switches to the Flat tier first, because it checks that there is exactly one light and that every surface in a room is a kit surface. No expected value changed.
