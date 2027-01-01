@@ -1,58 +1,41 @@
 class_name FigureView
 extends Node3D
-## A graybox person: a capsule with a nose that shows which way it faces (+z),
-## and an icon above its head. The origin is between its feet.
+## One person: a character, and an icon above its head. VaultView moves this
+## node; everything the clips do happens below it. The origin is between the
+## feet and +z is the way the person faces.
 
-const ARM_LENGTH := 1.1
+var model: CharacterModel
 
-var _body_material: StandardMaterial3D
-var _icon: MeshInstance3D
-## Reaches out to hold someone. Hidden until an arrest.
-var _arm := Node3D.new()
+var _icon := MeshInstance3D.new()
 
 
-func _init(color: Color, icon_mesh: Mesh) -> void:
-	_body_material = Palette.lit(color)
-	var capsule := CapsuleMesh.new()
-	capsule.height = Layout.FIGURE_HEIGHT
-	capsule.radius = Layout.FIGURE_RADIUS
-	_add_part(capsule, Vector3(0.0, Layout.FIGURE_HEIGHT / 2.0, 0.0), _body_material)
-
-	var nose := BoxMesh.new()
-	nose.size = Vector3(0.25, 0.25, 0.7)
-	_add_part(nose, Vector3(0.0, Layout.FIGURE_HEIGHT * 0.75, Layout.FIGURE_RADIUS + 0.2), Palette.lit(Color.WHITE))
-
-	_icon = _add_part(icon_mesh, Vector3(0.0, Layout.ICON_HEIGHT, 0.0), Palette.icon(color))
-
-	var sleeve := BoxMesh.new()
-	sleeve.size = Vector3(0.22, 0.22, ARM_LENGTH)
-	var arm_mesh := _add_part(sleeve, Vector3(0.0, 0.0, ARM_LENGTH / 2.0), _body_material)
-	arm_mesh.reparent(_arm, false)
-	_arm.position.y = Layout.FIGURE_HEIGHT * 0.6
-	add_child(_arm)
-	set_reach(0.0)
-
-
-func _add_part(mesh: Mesh, at: Vector3, material: Material) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = at
-	part.material_override = material
-	add_child(part)
-	return part
+func _init(look: CharacterLook, color: Color, icon_mesh: Mesh) -> void:
+	model = CharacterModel.new(look)
+	add_child(model)
+	_icon.position.y = Layout.ICON_HEIGHT
+	_icon.material_override = Palette.icon(color)
+	_icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_icon)
+	set_look(color, icon_mesh)
 
 
 ## Shape and colour change together, never colour alone.
 func set_look(color: Color, icon_mesh: Mesh) -> void:
-	_body_material.albedo_color = color
 	_icon.mesh = icon_mesh
 	(_icon.material_override as StandardMaterial3D).albedo_color = color
+	model.set_rim(color)
 
 
-## How far the arm is stretched out (0..1), toward `yaw` relative to the figure.
+## Null keeps whatever is playing.
+func play(motion: CharacterMotion) -> void:
+	if motion != null:
+		model.play(motion)
+
+
+## Turns the body toward someone being held, `yaw` away from where the person
+## officially faces. 0..1.
 func set_reach(amount: float, yaw: float = 0.0) -> void:
-	_arm.visible = amount > 0.0
-	_arm.basis = Basis(Vector3.UP, yaw).scaled_local(Vector3(1.0, 1.0, maxf(amount, 0.01)))
+	model.rotation.y = yaw * amount
 
 
 func set_icon_scale(factor: float) -> void:

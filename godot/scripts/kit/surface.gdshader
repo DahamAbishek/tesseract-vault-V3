@@ -18,6 +18,11 @@ uniform float front_opacity = 0.05;
 uniform float back_opacity = 0.3;
 uniform float floor_opacity = 0.7;
 
+// A second colour for parts marked as accents (COLOR.a is 0). Two see-through
+// surfaces at the same depth have no fixed drawing order, one surface does.
+uniform vec3 accent_tint : source_color = vec3(0.6);
+uniform vec3 accent_opacity = vec3(0.14, 0.75, 0.9);
+
 // A second look for surfaces that turn into walkable floor.
 uniform bool has_floor_look = false;
 uniform sampler2D floor_albedo_map : source_color, filter_linear_mipmap_anisotropic;
@@ -40,7 +45,8 @@ void vertex() {
 	float toward_camera = dot(outward, normalize(CAMERA_POSITION_WORLD));
 	floorness = smoothstep(0.5, 1.0, -outward.y);
 	// A floor is only solid from above. Seen from below it is a front wall.
-	opacity = mix(mix(back_opacity, floor_opacity, floorness), front_opacity, smoothstep(-0.3, 0.3, toward_camera));
+	vec3 solid = COLOR.a > 0.5 ? vec3(front_opacity, back_opacity, floor_opacity) : accent_opacity;
+	opacity = mix(mix(solid.y, solid.z, floorness), solid.x, smoothstep(-0.3, 0.3, toward_camera));
 }
 
 // Keeps the texture's light and dark, and takes the colour from `wanted`.
@@ -49,7 +55,7 @@ vec3 tinted(vec3 texel, vec3 wanted, float mean) {
 }
 
 void fragment() {
-	vec3 albedo = tinted(texture(albedo_map, UV).rgb, tint, albedo_mean);
+	vec3 albedo = tinted(texture(albedo_map, UV).rgb, COLOR.a > 0.5 ? tint : accent_tint, albedo_mean);
 	vec3 bumps = texture(normal_map, UV).rgb;
 	if (has_floor_look) {
 		albedo = mix(albedo, tinted(texture(floor_albedo_map, UV).rgb, floor_tint, floor_albedo_mean), floorness);

@@ -82,12 +82,11 @@ static func door_leaf() -> Mesh:
 		var leaf := KitSurface.new()
 		leaf.ring(OPENING_HALF, 0.0, depth, 1.0)
 		leaf.ring(OPENING_HALF, 0.0, -depth, -1.0)
-		leaf.add_to(mesh, KitMaterials.door_leaf())
-		var braces := KitSurface.new()
+		leaf.is_accent = true
 		var length := 2.0 * OPENING_HALF * sqrt(2.0) - BRACE_WIDTH
 		for angle: float in [PI / 4.0, -PI / 4.0]:
-			braces.box(Vector3.ZERO, Vector3(length, BRACE_WIDTH, Layout.PANEL_THICKNESS), Basis(Vector3.BACK, angle))
-		braces.add_to(mesh, KitMaterials.door_brace())
+			leaf.box(Vector3.ZERO, Vector3(length, BRACE_WIDTH, Layout.PANEL_THICKNESS), Basis(Vector3.BACK, angle))
+		leaf.add_to(mesh, KitMaterials.door_leaf())
 		return mesh)
 
 

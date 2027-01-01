@@ -37,12 +37,11 @@ static func gasket() -> ShaderMaterial:
 	return _shared("gasket", RUBBER, Color("#26282c"), 0.0, Vector3(0.1, 0.6, 0.8))
 
 
+## The leaf is the main colour and the X across it the accent.
 static func door_leaf() -> ShaderMaterial:
-	return _shared("door_leaf", PAINT, Color("#4d5a5c"), 0.2, Vector3(0.05, 0.62, 0.85))
-
-
-static func door_brace() -> ShaderMaterial:
-	return _shared("door_brace", STEEL, Color("#a9a69c"), 0.3, Vector3(0.14, 0.75, 0.9))
+	var material := _shared("door_leaf", PAINT, Color("#4d5a5c"), 0.2, Vector3(0.05, 0.62, 0.85))
+	material.set_shader_parameter("accent_tint", Color("#a9a69c"))
+	return material
 
 
 ## Covers an opening in a floor. Invisible in any other direction.

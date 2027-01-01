@@ -9,6 +9,9 @@ const HOOP_SEGMENTS := 20
 ## Which way out of the room this surface looks. The shader fades by it.
 var outward := Vector3.BACK
 
+## Takes the material's accent colour instead of its main one.
+var is_accent := false
+
 var _tool := SurfaceTool.new()
 
 
@@ -34,7 +37,8 @@ func polygon(points: Array[Vector3], normal: Vector3) -> void:
 	for i in range(1, points.size() - 1):
 		for point: Vector3 in [points[0], points[i], points[i + 1]]:
 			_tool.set_normal(normal)
-			_tool.set_color(Color(outward.x * 0.5 + 0.5, outward.y * 0.5 + 0.5, outward.z * 0.5 + 0.5))
+			_tool.set_color(Color(outward.x * 0.5 + 0.5, outward.y * 0.5 + 0.5, outward.z * 0.5 + 0.5,
+					0.0 if is_accent else 1.0))
 			_tool.set_uv(Vector2(point.dot(across), point.dot(along)) / TEXTURE_METRES)
 			_tool.add_vertex(point)
 

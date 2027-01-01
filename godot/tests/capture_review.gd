@@ -6,10 +6,15 @@ extends "res://tests/test_runner.gd"
 ##   godot --path godot -s res://tests/capture_review.gd -- m1
 ##   godot --path godot -s res://tests/capture_review.gd -- orbit
 ##   godot --path godot -s res://tests/capture_review.gd -- lineup
+##   godot --path godot -s res://tests/capture_review.gd -- characters
 
 const SCREENS := "res://docs/screens/"
 const JPG_QUALITY := 0.88
 const SIZE := Vector2i(1280, 720)
+const DEV_SCENES: Dictionary[String, String] = {
+	"lineup": "res://scenes/dev/kit_lineup.tscn",
+	"characters": "res://scenes/dev/character_sheet.tscn",
+}
 const ORBIT_YAWS := 8
 const ORBIT_PITCHES: Array[float] = [20.0, 50.0]
 ## name: [level, yaw, pitch, distance]. Zero distance means the default one.
@@ -38,11 +43,11 @@ func run() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	_folder = arguments[0] if not arguments.is_empty() else "review"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCREENS + _folder))
-	if _folder == "lineup":
-		root.add_child((load("res://scenes/dev/kit_lineup.tscn") as PackedScene).instantiate())
+	if DEV_SCENES.has(_folder):
+		root.add_child((load(DEV_SCENES[_folder]) as PackedScene).instantiate())
 		root.size = SIZE
 		await create_timer(0.5).timeout
-		await _shoot("kit_lineup")
+		await _shoot(DEV_SCENES[_folder].get_file().get_basename())
 		_done = true
 		return
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()

@@ -46,9 +46,9 @@ Planted bug (camera height mirrored): 348 failures.
 
 ## M2: room kit
 
-All geometry is built in code (`scripts/kit/`), with five CC0 texture sets at 1K and one 1K HDRI for reflections. The architecture uses 9 shared materials of the 12 allowed.
+All geometry is built in code (`scripts/kit/`), with five CC0 texture sets at 1K and one 1K HDRI for reflections. The architecture uses 8 shared materials of the 12 allowed.
 
-    KIT RESULT: 17036 checks, 0 failures
+    KIT RESULT: 16874 checks, 0 failures
     ASSETS RESULT: 122 checks, 0 failures
 
 Planted bugs: closed doors never drawn shut, 460 failures. A ledger row removed, 1 failure naming the folder.
@@ -79,5 +79,31 @@ Speed at 1920x1080, vsync off, level 4:
 | Turning, worst second | 857 fps | 489 fps |
 | Draw calls | 133 | 502 |
 | Video memory | 317 MB | 381 MB |
+
+**Edits to Phase 1's tests:** none.
+
+## M3: characters and animation
+
+One player look and two guard looks from the two CC0 base models, dressed in code. Nine clips, chosen by looking at them, not by name. What each one stands in for is in `docs/ANIMATIONS.md`.
+
+    ANIM RESULT: 2904 checks, 0 failures
+    ANIM Female: a planted foot slides 10% of the distance
+    ANIM Male: a planted foot slides 4% of the distance
+
+Planted bugs: the catcher stands idle, 29 failures. A wrong jog speed, 3 failures ("the feet skate, 30%").
+
+**How they read at the default view.** A person is about 50 pixels tall. Guards read as uniformed figures with a cap, in navy or olive. The player reads by dark jacket, light trousers and the white pointer, which still does most of the work. Jogging, holding and the slumped player can be told apart. `SUSPECT` and `ALARM` look alike at this size: both are one raised arm, so the icon and colour have to carry that difference. Faces only matter when zoomed in.
+
+**What is ugly or missing**
+
+- People jog between rooms. A walk can't cover 5.36 m in 0.36 s (see `ANIMATIONS.md`).
+- No clip raises both hands or turns on the spot.
+- Clothes are painted on and a little puffed out, so they look like tight suits close up.
+- Two guards lined up with the camera still overlap at the default view. One press of `Left` or `Right` separates them.
+- Climbing goes straight through the grating.
+
+**A bug found by looking:** the X on closed doors was bright in some games and dim in others. The door leaf and the X were two see-through surfaces at the same depth, which have no fixed drawing order. They are one surface now.
+
+The assets folder is 53 MB, of which 40 MB is the packs' own `.glb` files.
 
 **Edits to Phase 1's tests:** none.

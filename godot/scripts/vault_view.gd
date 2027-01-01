@@ -25,6 +25,10 @@ const OPEN_SECONDS := 0.2
 ## How faint the other floors get in "my floor only".
 const OTHER_FLOOR_FADE := 0.12
 const GRAB_RISE := 1.6
+## Seconds between one guard's idle clip and the next one's.
+const IDLE_SHIFT := 0.7
+## The guard lets go of the walk and takes hold this far into the arrest.
+const HOLD_FROM := 0.8
 const CAUGHT_PULSES := 2.0
 const CAUGHT_GROWTH := 0.8
 ## Farther than this from where the next state wants it counts as a snap.
@@ -67,7 +71,7 @@ var _highlight := Node3D.new()
 func _init() -> void:
 	for part: Node3D in [_exit, _marks, _highlight]:
 		add_child(part)
-	_player = FigureView.new(Palette.HIGHLIGHT, Shapes.player_icon())
+	_player = FigureView.new(CharacterLook.player(), Palette.HIGHLIGHT, Shapes.player_icon())
 	add_child(_player)
 	_gold = _make_item("GOLD", Palette.GOLD, KitMeshes.gold())
 	_key = _make_item("KEY", Palette.KEY, KitMeshes.key())
@@ -127,8 +131,10 @@ func _build(state: VaultState) -> void:
 		add_child(room_view)
 		_rooms[VaultTypes.key_to_coord(key)] = room_view
 	for guard in state.guards:
-		var figure := FigureView.new(Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
+		var figure := FigureView.new(CharacterLook.guard(_guards.size()),
+				Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
 		add_child(figure)
+		figure.model.shift_phase(_guards.size() * IDLE_SHIFT)
 		_guards.append(figure)
 	for old in _exit.get_children():
 		old.queue_free()
@@ -162,10 +168,13 @@ func _show_state(state: VaultState) -> void:
 		var room := state.room_at(cell)
 		_rooms[cell].show_room(room, cell, room.locked and not state.has_key, ways[cell])
 	_player.transform = _player_stand(state, _arrested)
+	_player.play(CharacterMotion.player_at_rest(state.status, _arrested))
 	for i in _guards.size():
 		var guard := state.guards[i]
 		_guards[i].transform = _guard_stand(state, i, _arrested)
-		_guards[i].set_reach(1.0 if _arrested and i == catcher_index(state) else 0.0, _reach_yaw())
+		var holds := _arrested and i == catcher_index(state)
+		_guards[i].set_reach(1.0 if holds else 0.0, _reach_yaw())
+		_guards[i].play(CharacterMotion.guard_at_rest(guard.detection, holds))
 		_guards[i].set_look(Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
 		_guards[i].set_icon_scale(1.0)
 	_show_item(_gold, _gold_cell(state))
@@ -482,6 +491,7 @@ func _pose(beat: Beat, target: VaultState, move: VaultMove, progress: float) -> 
 				target.guards[i].position, target.guards[i].facing, _guard_side(target, i))
 
 	if beat == Beat.GRAB:
+		_player.play(CharacterMotion.taking(DURATION[Beat.GRAB]))
 		_pose_grab(_gold if target.has_objective and not _state.has_objective else _key, progress)
 	if beat == Beat.CAUGHT:
 		_pose_caught(progress)
@@ -506,6 +516,7 @@ func _pose_figure(
 		centre = swing * centre
 	else:
 		centre = centre.lerp(Layout.cell_to_world(to), ease_in_out(progress))
+	figure.play(CharacterMotion.while_moving(from, to, riding))
 	# Riders turn at the room's pace. Walkers turn first, then just walk.
 	var turned := ease_in_out(progress) if riding else minf(1.0, progress / TURN_SHARE)
 	var yaw := lerp_angle(Layout.yaw_of(from_facing), Layout.yaw_of(to_facing), turned)
@@ -537,6 +548,11 @@ func _pose_caught(progress: float) -> void:
 	_move_between(_guards[i], _guard_stand(_state, i, false), _guard_stand(_state, i, true), progress, closing)
 	_move_between(_player, _player_stand(_state, false), _player_stand(_state, true), progress, minf(1.0, progress / TURN_SHARE))
 	_guards[i].set_reach(closing, _reach_yaw())
+	if progress >= HOLD_FROM:
+		_guards[i].play(CharacterMotion.guard_at_rest(VaultTypes.ALERTED, true))
+		_player.play(CharacterMotion.player_at_rest(VaultTypes.LOST, true))
+	else:
+		_guards[i].play(CharacterMotion.while_moving(_state.guards[i].position, _state.player_position, false))
 	_guards[i].set_icon_scale(1.0 + CAUGHT_GROWTH * absf(sin(progress * PI * CAUGHT_PULSES)))
 
 
@@ -607,6 +623,13 @@ func shown_doorways() -> Array[Array]:
 
 func _cell_at(at: Vector3) -> Vector3i:
 	return Vector3i((at / Layout.ROOM_PITCH).round()) + Vector3i.ONE
+
+
+## The player first, then the guards.
+func figures() -> Array[FigureView]:
+	var people: Array[FigureView] = [_player]
+	people.append_array(_guards)
+	return people
 
 
 func room_views() -> Array[RoomView]:

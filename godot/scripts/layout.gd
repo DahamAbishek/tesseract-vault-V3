@@ -43,7 +43,6 @@ static func yaw_of(facing: String) -> float:
 # --- people and things ------------------------------------------------------------
 
 const FIGURE_HEIGHT := 2.0
-const FIGURE_RADIUS := 0.45
 ## Height of the state icon above the floor.
 const ICON_HEIGHT := 2.75
 ## How far two people in the same room stand from its middle.
