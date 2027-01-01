@@ -75,6 +75,7 @@ static func _vault(title: String) -> LookPreset:
 	look.player_fill = 1.6
 	look.person_lift = 1.0
 	look.rim_boost = 1.8
+	look.icon_light = 1.13
 	look.icon_backing = 0.97
 	look.halo = 1.0
 	look.corner_shade = 0.35

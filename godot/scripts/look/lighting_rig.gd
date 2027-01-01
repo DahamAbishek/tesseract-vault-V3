@@ -72,7 +72,11 @@ func apply(new_preset: LookPreset) -> void:
 	key.light_color = preset.key_color
 	key.light_energy = preset.key_energy
 	key.shadow_enabled = preset.key_shadows
-	environment.background_energy_multiplier = preset.sky_energy
+	if environment.background_energy_multiplier != preset.sky_energy:
+		environment.background_energy_multiplier = preset.sky_energy
+		# The engine works out a sky's reflections once, at the energy of that
+		# moment. Only a new sky makes it do so again.
+		environment.sky = environment.sky.duplicate()
 	KitMaterials.apply_look(preset)
 	_film.apply(preset)
 	_finish_picture()

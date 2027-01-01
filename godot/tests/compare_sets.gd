@@ -15,7 +15,7 @@ func label() -> String:
 func run() -> void:
 	var folders := OS.get_cmdline_user_args()
 	for file in DirAccess.get_files_at(folders[0]):
-		if file.get_extension() != "webp":
+		if file.get_extension() not in ["webp", "jpg"]:
 			continue
 		var a := Image.load_from_file(folders[0].path_join(file))
 		var b := Image.load_from_file(folders[1].path_join(file))

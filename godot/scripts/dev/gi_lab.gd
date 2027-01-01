@@ -27,6 +27,8 @@ enum Candidate {
 	BAD_LEAKY_LAMPS,
 	## Known bad: lamps whose energy wobbles by 10%.
 	BAD_WOBBLE,
+	## S1 with every number and effect the game really uses at High.
+	SHIPPED,
 }
 
 const LAMP_ENERGY := 2.4
@@ -49,6 +51,8 @@ var _wobble_up := false
 
 
 static func look_of(which: Candidate) -> LookPreset:
+	if which == Candidate.SHIPPED:
+		return LookPresets.by_name(LookPresets.HIGH)
 	var look := LookPreset.new()
 	look.title = Candidate.find_key(which)
 	if which == Candidate.S0_FLAT:

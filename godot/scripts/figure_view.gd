@@ -26,6 +26,7 @@ var _icon_material: StandardMaterial3D
 ## Behind the icon. Fully clear in the Flat look.
 var _backing := MeshInstance3D.new()
 var _rim_boost := 1.0
+var _icon_light := 1.0
 var halo := Halo.new(Vector2(2.3, 3.0), Layout.FIGURE_HEIGHT / 2.0)
 var _icon_scale := 1.0
 var _color := Color.WHITE
@@ -97,16 +98,25 @@ func _apply_cue() -> void:
 		color = _color.lerp(_old_color, _cue)
 	else:
 		size += ICON_POP * _cue
-	_icon_material.albedo_color = color
+	_icon_material.albedo_color = _lit_icon(color)
 	_icon.scale = Vector3.ONE * size * _icon_scale
 	_backing.scale = _icon.scale
 	var flash := 0.0 if _relaxing else FLASH * _cue * _cue
 	model.set_rim(Color(color, 1.0), _rim * _rim_boost + flash)
 
 
+## The same hue with more light. Exactly the same colour at 1.
+func _lit_icon(color: Color) -> Color:
+	if _icon_light == 1.0:
+		return color
+	var lit := (color.srgb_to_linear() * _icon_light).linear_to_srgb()
+	return Color(lit, color.a)
+
+
 func set_look(preset: LookPreset) -> void:
 	model.set_lift(preset.person_lift)
 	_rim_boost = preset.rim_boost
+	_icon_light = preset.icon_light
 	(_backing.material_override as StandardMaterial3D).albedo_color = Color(0.01, 0.012, 0.018, preset.icon_backing)
 	_backing.visible = preset.icon_backing > 0.0
 	halo.visible = preset.halo > 0.0

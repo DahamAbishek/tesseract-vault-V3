@@ -85,11 +85,24 @@ func _test() -> void:
 	check(still > GiThresholds.STILL, "a 10%% wobble was not noticed: %.3f" % still)
 	print("GI control, wobble: still %.3f" % still)
 
+	await _test_shipped()
 	var leak := await _leak(CHOSEN)
 	check(leak <= GiThresholds.LEAK, "%s leaks: %.3f" % [GiLab.Candidate.find_key(CHOSEN), leak])
 	var leaky := await _leak(GiLab.Candidate.BAD_LEAKY_LAMPS)
 	check(leaky > GiThresholds.LEAK, "leaky lamps were not noticed: %.3f" % leaky)
 	print("GI leak: chosen %.3f, control %.3f" % [leak, leaky])
+
+
+## The lab's look is plainer than the game's. What ships must pass as well.
+func _test_shipped() -> void:
+	await _set_up(GiLab.Candidate.SHIPPED)
+	var stale := await _stale(_few_turns())
+	check(stale.max() <= GiThresholds.STALE, "High leaves light behind: %.3f" % stale.max())
+	var still := await _still()
+	check(still <= GiThresholds.STILL, "High is not steady: %.3f" % still)
+	var leak := await _leak(GiLab.Candidate.SHIPPED)
+	check(leak <= GiThresholds.LEAK, "High leaks: %.3f" % leak)
+	print("GI as shipped at High: stale %.3f, still %.3f, leak %.3f" % [stale.max(), still, leak])
 
 
 # --- as a survey --------------------------------------------------------------------------

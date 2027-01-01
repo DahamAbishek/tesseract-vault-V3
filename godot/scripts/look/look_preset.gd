@@ -10,7 +10,7 @@ var title := "Flat"
 const EFFECTS: Dictionary[String, Array] = {
 	"lamps": ["lamps"],
 	"exit and player light": ["exit_glow", "player_fill"],
-	"people and icon backing": ["person_lift", "rim_boost", "icon_backing", "halo"],
+	"people and icon backing": ["person_lift", "rim_boost", "icon_light", "icon_backing", "halo"],
 	"wall profile": ["cross_light", "panel_opacity", "trim_opacity", "frame_opacity", "leaf_opacity", "cross_opacity",
 			"edge_hold", "edge_light", "corner_shade"],
 	"glow": ["glow"],
@@ -60,6 +60,9 @@ var treasure_glow := 0.08
 var person_lift := 0.0
 ## Times the light along a person's outline.
 var rim_boost := 1.0
+## Times the brightness of a state icon. Keep it below GLOW_FROM. It makes up for
+## the dark disc dimming the icon's edges, which brings amber and red closer.
+var icon_light := 1.0
 ## How dark the disc behind a state icon is.
 var icon_backing := 0.0
 ## How dark the soft patch behind people and treasure is.
