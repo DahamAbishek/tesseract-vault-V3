@@ -12,24 +12,33 @@ var room: VaultRoom
 var home := Transform3D.IDENTITY
 
 # Keyed by the direction a face had when the node was made.
-var _faces: Dictionary[String, MeshInstance3D] = {}
-var _leaves: Dictionary[String, MeshInstance3D] = {}
+var _faces: Dictionary[String, KitPiece] = {}
+var _leaves: Dictionary[String, KitPiece] = {}
 ## How far each door leaf is closed, 0..1.
 var _leaf_amounts: Dictionary[String, float] = {}
 var _fade := 1.0
 ## Which painted marks this room wears. It keeps them wherever it is turned to.
 var pattern := 0
+## The cell it started in. Whatever differs from room to room follows from it,
+## so that it stays with the room.
+var origin := Vector3i.ZERO
+var lamp: RoomLamp
 var _lock_label: Label3D
 
 
-func _init(with_pattern: int = 0) -> void:
+func _init(with_pattern: int = 0, from_cell: Vector3i = Vector3i.ZERO) -> void:
 	pattern = with_pattern
+	origin = from_cell
+	# Fixed by where the room began, so the order never flips when a turn ends.
+	var order := (origin.x + VaultTypes.GRID_SIZE * (origin.y + VaultTypes.GRID_SIZE * origin.z)) * 2 * VaultTypes.DIRECTIONS.size()
 	for face in VaultTypes.DIRECTIONS:
 		var outward := Vector3(VaultTypes.DIRECTION_VECTOR[face])
 		var at := Transform3D(Layout.face_basis(face), outward * (Layout.ROOM_SIZE - Layout.PANEL_THICKNESS) / 2.0)
-		_faces[face] = _add_piece(at)
+		# The leaf first: in a floor, the grating lies on top of it.
+		_leaves[face] = _add_piece(at, order)
+		_faces[face] = _add_piece(at, order + 1)
+		order += 2
 		_faces[face].set_instance_shader_parameter("mark_tint", Palette.ROOM_MARK[pattern])
-		_leaves[face] = _add_piece(at)
 		_leaves[face].mesh = KitMeshes.door_leaf()
 		set_leaf(face, 0.0)
 	_lock_label = Palette.label("LOCKED", Palette.KEY, 96)
@@ -37,11 +46,9 @@ func _init(with_pattern: int = 0) -> void:
 	add_child(_lock_label)
 
 
-func _add_piece(at: Transform3D) -> MeshInstance3D:
-	var piece := MeshInstance3D.new()
+func _add_piece(at: Transform3D, order: int) -> KitPiece:
+	var piece := KitPiece.new(order, RoomLamp.layer_of(origin))
 	piece.transform = at
-	# See-through walls must not darken the rooms behind them.
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(piece)
 	return piece
 
@@ -62,6 +69,16 @@ func show_room(new_room: VaultRoom, cell: Vector3i, show_lock: bool, open_direct
 			set_leaf(face, 1.0)
 		# An open doorway's leaf belongs to its connector.
 	_lock_label.visible = show_lock
+
+
+## Made on first use: the Flat look has no lamps.
+func set_lamp(wanted: bool, energy: float, tube_energy: float) -> void:
+	if wanted and lamp == null:
+		lamp = RoomLamp.new(origin)
+		add_child(lamp)
+	if lamp != null:
+		lamp.visible = wanted
+		lamp.set_energy(energy, tube_energy)
 
 
 ## 0 is out of the way, 1 is shut.

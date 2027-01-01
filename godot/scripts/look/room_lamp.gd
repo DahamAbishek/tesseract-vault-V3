@@ -1,0 +1,77 @@
+class_name RoomLamp
+extends Node3D
+## One room's own light: a tube along one of its edges, and a lamp beside it.
+## A child of its room, so it turns with the room and can never be left behind.
+##
+## Nothing in the vault casts a shadow, so walls do not stop this light. What
+## keeps it inside its room is measured out instead:
+## - Rooms take turns between two layers, like a chessboard. The four to six
+##   neighbours next door are always on the other layer. A quarter turn keeps
+##   x + y + z even or odd, so a room never changes layer.
+## - The nearest room on the same layer sits across an edge. REACH ends before it.
+
+## People, things and connectors: lit by any lamp near enough.
+const SHARED_LAYER := 1
+const EVEN_LAYER := 2
+const ODD_LAYER := 4
+## From the room's centre toward the tube, along both of its axes. Off centre,
+## so a lamp can never end up inside somebody standing in the middle.
+const OFFSET := 0.7
+## Just short of the nearest room on the same layer: sqrt(2) * (pitch - half a room - OFFSET).
+const REACH := 3.75
+## Softer than real light, so the pool reaches the walls.
+const FALLOFF := 1.1
+const TUBE_EDGE := 1.74
+const TUBE_LENGTH := 2.4
+const TUBE_WIDTH := 0.09
+## Work lights and daylight tubes. Muted: strong colour is kept for meaning.
+const WARM := Color("#ffc890")
+const COOL := Color("#cfe0f2")
+## One room in this many has a cool tube.
+const COOL_EVERY := 4
+
+var light := OmniLight3D.new()
+
+var _tube := MeshInstance3D.new()
+var _energy := 1.0
+
+
+## `origin` is the cell the room starts in, and decides everything that
+## differs from lamp to lamp.
+func _init(origin: Vector3i) -> void:
+	# Toward the two ceiling edges that the default view looks at.
+	var sideways := Vector3.LEFT if (origin.x + origin.z) % 2 == 0 else Vector3.FORWARD
+	var toward := Vector3.UP + sideways
+	var color := COOL if (origin.x + 3 * origin.y + 5 * origin.z) % COOL_EVERY == 0 else WARM
+	light.position = toward * OFFSET
+	light.omni_range = REACH
+	light.omni_attenuation = FALLOFF
+	light.light_color = color
+	# A hard highlight on every wall would compete with the state icons.
+	light.light_specular = 0.3
+	light.shadow_enabled = false
+	light.light_cull_mask = SHARED_LAYER | layer_of(origin)
+	add_child(light)
+
+	_tube.mesh = BoxMesh.new()
+	(_tube.mesh as BoxMesh).size = Vector3(TUBE_WIDTH, TUBE_WIDTH, TUBE_LENGTH)
+	_tube.position = toward * TUBE_EDGE
+	_tube.rotation.y = 0.0 if sideways.x != 0.0 else PI / 2.0
+	_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = color
+	_tube.material_override = glass
+	add_child(_tube)
+
+
+static func layer_of(origin: Vector3i) -> int:
+	return EVEN_LAYER if (origin.x + origin.y + origin.z) % 2 == 0 else ODD_LAYER
+
+
+func set_energy(energy: float, tube_energy: float) -> void:
+	_energy = energy
+	light.light_energy = energy
+	# Unshaded colours may go above 1: that is what makes a tube glow.
+	var glass := _tube.material_override as StandardMaterial3D
+	glass.albedo_color = Color(light.light_color * tube_energy, 1.0)

@@ -1,0 +1,10 @@
+[gd_resource type="Sky" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/hdri/empty_warehouse_01/empty_warehouse_01_1k.hdr" id="1"]
+
+[sub_resource type="PanoramaSkyMaterial" id="sky_material"]
+panorama = ExtResource("1")
+
+[resource]
+sky_material = SubResource("sky_material")
+radiance_size = 2

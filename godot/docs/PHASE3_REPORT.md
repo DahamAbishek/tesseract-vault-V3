@@ -58,3 +58,19 @@ The multi-bounce AO switch is the project setting `rendering/lights_and_shadows/
 3. The prompt expects the screen-space stack to win. Three of its parts cannot touch this game's surfaces.
 
 **"Before" pictures:** `docs/screens/p3/before/`, lossless. Two runs agree to within 1/255 on every pixel. An alerted guard's beam never shows in play, because the arrest starts at once, so the set has one extra picture that shows the alarm before the arrest.
+
+## M1: the GI lab
+
+`docs/GI_DECISION.md` has the table, the pictures and the reasons. In short: a lamp in every room that turns with it, two light layers and darker room edges. SSAO, SSIL and SSR change no pixel here, SDFGI changes almost none, VoxelGI takes 374 ms a frame, and reflection probes go stale and leak.
+
+    GI chosen S1_LAMPS: stale 0.000, still 0.000, orbit 6.485 (flat 7.425)
+    GI control, lamps left behind: stale 8.285
+    GI control, wobble: still 4.925
+    GI leak: chosen 0.000, control 10.394
+    GI RESULT: 8 checks, 0 failures
+
+Planted bug (the chosen strategy with its lamps left in the world): "S1_LAMPS leaves light behind: 7.028", 2 failures.
+
+**A Phase 2 bug this found.** See-through surfaces at exactly the same distance had no fixed drawing order, and at the diagonal views many are. Two identical vaults differed in up to 2% of their pixels. Phase 2 fixed one case of this (the X on doors). Now every surface is its own node with its own place in the order, and two builds of the same state are identical.
+
+**Edit to a Phase 2 test:** `run_kit.gd` looks inside each connector for its surfaces, because a kit piece is now one node per surface. No check or expected value changed. KIT went from 18812 to 23770 checks.

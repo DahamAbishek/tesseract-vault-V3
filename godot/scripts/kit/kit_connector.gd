@@ -1,5 +1,5 @@
 class_name KitConnector
-extends MeshInstance3D
+extends KitPiece
 ## The way from one room to the next. It owns how far its doorway is open: as
 ## it fades out, the door leaves at both ends close.
 
@@ -18,8 +18,8 @@ var _ends: Array[Array] = []
 
 
 func _init() -> void:
+	super()
 	mesh = KitMeshes.connector()
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func join(a: RoomView, b: RoomView, direction: String) -> void:
@@ -28,6 +28,9 @@ func join(a: RoomView, b: RoomView, direction: String) -> void:
 
 func place(at: Transform3D) -> void:
 	home = at
+	# Only ever as far away as another connector, so their own place is enough.
+	var cell := (at.origin / Layout.ROOM_PITCH * 2.0).round() + Vector3.ONE * 2.0
+	set_order(int(cell.x + 5.0 * (cell.y + 5.0 * cell.z)))
 	transform = at
 
 

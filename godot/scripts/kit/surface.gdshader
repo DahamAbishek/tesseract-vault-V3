@@ -37,7 +37,15 @@ instance uniform vec4 mark_tint : source_color = vec4(0.0);
 // Lights up a doorway the player can step through.
 instance uniform float glow = 0.0;
 
+// Darkening toward the edges of a room, which is where light gets lost. In the
+// room's own space, so it turns along. 0 is off.
+uniform float corner_shade = 0.0;
+// Half the inside of a room, and how far the shade reaches from the edge.
+const float INNER_HALF = 1.84;
+const float SHADE_REACH = 0.45;
+
 varying float opacity;
+varying vec2 from_edge;
 varying float floorness;
 
 void vertex() {
@@ -46,6 +54,8 @@ void vertex() {
 	// The vault is centred on the world origin.
 	float toward_camera = dot(outward, normalize(CAMERA_POSITION_WORLD));
 	floorness = smoothstep(0.5, 1.0, -outward.y);
+	// A face lies in its own XY plane.
+	from_edge = INNER_HALF - abs(VERTEX.xy);
 	// A floor is only solid from above. Seen from below it is a front wall.
 	vec3 solid = COLOR.a > 0.5 ? vec3(front_opacity, back_opacity, floor_opacity) : accent_opacity;
 	opacity = mix(mix(solid.y, solid.z, floorness), solid.x, smoothstep(-0.3, 0.3, toward_camera));
@@ -65,7 +75,8 @@ void fragment() {
 		albedo = mix(albedo, tinted(texture(floor_albedo_map, UV).rgb, floor_tint, floor_albedo_mean), plated);
 		bumps = mix(bumps, texture(floor_normal_map, UV).rgb, floorness);
 	}
-	ALBEDO = albedo;
+	vec2 shade = 1.0 - corner_shade * exp(-max(from_edge, 0.0) / SHADE_REACH);
+	ALBEDO = albedo * shade.x * shade.y;
 	NORMAL_MAP = bumps;
 	ROUGHNESS = texture(roughness_map, UV).r;
 	METALLIC = metallic;

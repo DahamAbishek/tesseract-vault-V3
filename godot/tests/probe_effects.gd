@@ -90,7 +90,7 @@ func _build() -> void:
 	_environment = (lighting.get_node("WorldEnvironment") as WorldEnvironment).environment
 	root.add_child(_room)
 	_room.position = SUBJECTS["kit"]
-	for face: MeshInstance3D in _room._faces.values():
+	for face: KitPiece in _room._faces.values():
 		face.mesh = KitMeshes.wall(1)
 	_room._lock_label.visible = false
 	var person := CharacterModel.new(CharacterLook.guard(0))

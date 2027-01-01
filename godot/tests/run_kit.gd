@@ -116,8 +116,11 @@ func _test_materials() -> void:
 	var pieces: Array[Node] = []
 	for room_view in _main.vault_view.room_views():
 		pieces.append_array(room_view.find_children("*", "MeshInstance3D", true, false))
-	pieces.append_array(_main.vault_view.find_children("*", "KitConnector", true, false))
-	pieces.append_array(_main.vault_view.get_children().filter(func(node: Node) -> bool: return node is KitConnector))
+	var connectors: Array[Node] = []
+	connectors.append_array(_main.vault_view.find_children("*", "KitConnector", true, false))
+	connectors.append_array(_main.vault_view.get_children().filter(func(node: Node) -> bool: return node is KitConnector))
+	for connector in connectors:
+		pieces.append_array(connector.find_children("*", "MeshInstance3D", true, false))
 	for piece: MeshInstance3D in pieces:
 		check(piece.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "see-through walls cast no shadow")
 		for surface in piece.mesh.get_surface_count():

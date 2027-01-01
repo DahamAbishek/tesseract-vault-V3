@@ -26,12 +26,13 @@ const SIGHT_MARKS := KEY_M
 const NEXT_CORNER := KEY_RIGHT
 const PREVIOUS_CORNER := KEY_LEFT
 
-const DEV_LIGHTING := preload("res://scenes/dev_lighting.tscn")
+const LIGHTING := preload("res://scenes/lighting/vault_lighting.tscn")
 
 var session := GameSession.new()
 var vault_view := VaultView.new()
 var camera := Camera3D.new()
 var orbit := OrbitRig.new()
+var lighting: LightingRig
 ## A turn is still playing. Input is ignored until it has finished.
 var busy := false
 
@@ -53,8 +54,10 @@ func _add_camera_and_light() -> void:
 	add_child(camera)
 	_apply_orbit()
 
-	# A placeholder rig, all in one scene so that it can be replaced whole.
-	add_child(DEV_LIGHTING.instantiate())
+	lighting = LIGHTING.instantiate()
+	add_child(lighting)
+	lighting.attach(vault_view)
+	lighting.apply(LookPreset.new())
 
 
 func _process(delta: float) -> void:

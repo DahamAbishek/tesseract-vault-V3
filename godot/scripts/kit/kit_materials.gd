@@ -19,6 +19,12 @@ const MEAN: Dictionary[String, float] = {
 static var _cache: Dictionary[String, ShaderMaterial] = {}
 
 
+## Everything in the shader that a look may change, for all the materials at once.
+static func apply_look(preset: LookPreset) -> void:
+	for material: ShaderMaterial in [panel(), trim(), door_frame(), gasket(), door_leaf(), grating(), rail(), walkway()]:
+		material.set_shader_parameter("corner_shade", preset.corner_shade)
+
+
 ## Walls. They turn into floor plate when they face down.
 static func panel() -> ShaderMaterial:
 	return _shared("panel", CONCRETE, Color("#7d8087"), 0.0, Vector3(0.03, 0.34, 0.8), PLATE, Color("#8a8073"))

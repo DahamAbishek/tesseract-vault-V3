@@ -7,6 +7,8 @@ extends Node3D
 
 ## The beat has been drawn to its end, and `target` is about to take over.
 signal beat_ended(target: VaultState)
+## There are new room nodes, standing in their places, and they need lights.
+signal rooms_built
 
 enum Beat { ROTATE, STEP, GRAB, GUARDS, CAUGHT }
 
@@ -122,6 +124,33 @@ func start(view: GameView) -> void:
 	arrest_progress = 0.0
 	_build(view.state)
 	show_view(view)
+	rooms_built.emit()
+
+
+## The same vault built from nothing, with every room turned the way it is
+## now. Tests use it to catch light that a turn left behind.
+func rebuild(view: GameView) -> void:
+	var before := _rooms.duplicate()
+	var origins: Dictionary[Vector3i, Vector3i] = {}
+	var turned: Dictionary[Vector3i, Basis] = {}
+	for cell: Vector3i in before:
+		origins[cell] = before[cell].origin
+		turned[cell] = before[cell].basis
+	var walkways: Dictionary[Vector3i, Basis] = {}
+	for key in _connectors:
+		walkways[key] = _connectors[key].basis
+	_build(view.state, origins)
+	for cell in _rooms:
+		_rooms[cell].basis = turned[cell]
+	show_view(view)
+	for key in _connectors:
+		if walkways.has(key):
+			_connectors[key].place(Transform3D(walkways[key], _connectors[key].position))
+	rooms_built.emit()
+
+
+func rooms() -> Dictionary[Vector3i, RoomView]:
+	return _rooms
 
 
 func show_view(view: GameView) -> void:
@@ -133,7 +162,8 @@ func show_view(view: GameView) -> void:
 	_refresh_cones()
 
 
-func _build(state: VaultState) -> void:
+## `origins` says which starting cell each room comes from, if not its own.
+func _build(state: VaultState, origins: Dictionary[Vector3i, Vector3i] = {}) -> void:
 	for old: Node in _rooms.values() + _guards + _cones + _connectors.values():
 		old.queue_free()
 	_rooms.clear()
@@ -143,7 +173,8 @@ func _build(state: VaultState) -> void:
 	for key in state.rooms:
 		var cell := VaultTypes.key_to_coord(key)
 		# One pattern per starting floor.
-		var room_view := RoomView.new(cell.y)
+		var origin: Vector3i = origins.get(cell, cell)
+		var room_view := RoomView.new(origin.y, origin)
 		add_child(room_view)
 		_rooms[cell] = room_view
 	for guard in state.guards:
@@ -153,6 +184,7 @@ func _build(state: VaultState) -> void:
 		_guards.append(figure)
 		var cone := VisionCone.new()
 		add_child(cone)
+		cone.sorting_offset = _cones.size() * KitPiece.ORDER_STEP
 		_cones.append(cone)
 	for old in _exit.get_children():
 		old.queue_free()
