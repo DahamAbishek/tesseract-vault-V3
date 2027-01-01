@@ -23,6 +23,10 @@ Then:
     & $godot --headless --path godot -s res://tests/run_unit.gd
     & $godot --headless --path godot -s res://tests/run_scene_smoke.gd
 
+This one opens a window for about half a minute, plays level 1 with real key presses, and rewrites `docs/screens/`:
+
+    & $godot --path godot -s res://tests/run_play.gd
+
 **Judge a run by its final `... RESULT: <checks> checks, <failures> failures` line, never by the exit code.** Headless Godot can exit 0 even when a script failed to parse. A run without that line failed.
 
 ## After changing a rule or a level in Python

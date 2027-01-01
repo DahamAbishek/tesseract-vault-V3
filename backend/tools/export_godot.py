@@ -84,8 +84,22 @@ def _search(level_id: str, wanted: Callable[[list], bool]) -> list[Move] | None:
     return best
 
 
-def _seen_and_lost(trace: list) -> bool:
+def _alarm_raised(trace: list) -> bool:
     return trace[-1][1].events[-1] == "A guard raised the alarm: you lose"
+
+
+def _guard_in_players_room(trace: list) -> bool:
+    state = trace[-1][1].state
+    return any(guard.position == state.player_position for guard in state.guards)
+
+
+def _seen_and_lost(trace: list) -> bool:
+    """Lost by sight alone: suspicious first, then alerted from the next room."""
+    return _alarm_raised(trace) and not _guard_in_players_room(trace)
+
+
+def _found_by_guard(trace: list) -> bool:
+    return _alarm_raised(trace) and _guard_in_players_room(trace)
 
 
 def _walked_into_guard(trace: list) -> bool:
@@ -114,6 +128,7 @@ def _guard_walked_back(trace: list) -> bool:
 
 SEARCHES: dict[str, Callable[[list], bool]] = {
     "loss: seen by a guard": _seen_and_lost,
+    "loss: a guard walked in": _found_by_guard,
     "loss: walked into a guard's room": _walked_into_guard,
     "suspicious guard calms down": _calmed_down,
     "guard paths back after a turn": _guard_walked_back,

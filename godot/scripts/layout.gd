@@ -34,3 +34,25 @@ static func face_basis(direction: String) -> Basis:
 static func yaw_of(facing: String) -> float:
 	var ahead: Vector3i = VaultTypes.DIRECTION_VECTOR[facing]
 	return atan2(ahead.x, ahead.z)
+
+
+# --- people and things ------------------------------------------------------------
+
+const FIGURE_HEIGHT := 2.0
+const FIGURE_RADIUS := 0.45
+## Height of the state icon above the floor.
+const ICON_HEIGHT := 2.75
+## How far two people in the same room stand from its middle.
+const SIDESTEP := 0.84
+## Screen-right from the fixed camera, along the floor.
+const ASIDE := Vector3(SIDESTEP / sqrt(2.0), 0.0, -SIDESTEP / sqrt(2.0))
+## Gap between the rotation outline and the walls, so they don't fight.
+const OUTLINE_MARGIN := 0.12
+## Distance from a wall to the exit frame just outside it.
+const EXIT_OFFSET := 0.32
+
+# --- camera -----------------------------------------------------------------------
+
+## Same framing as the web build: on the (1,1,1) diagonal, 45 degree lens.
+const CAMERA_POSITION := Vector3(20.0, 20.0, 20.0)
+const CAMERA_FOV := 45.0
