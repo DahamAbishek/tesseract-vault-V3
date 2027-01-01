@@ -1,13 +1,9 @@
 class_name Palette
 extends RefCounted
-## Graybox colours. The vault stays desaturated, and saturated colour is kept
+## Colours that carry meaning. The vault (see KitMaterials) stays desaturated, and saturated colour is kept
 ## for meaning (GDD sec 3).
 
-const WALL := Color("#4a5263")
-const DOOR_FRAME := Color("#f2e4c4")
-const PASSAGE := Color("#e8cf9a")
-## A passage the player can step through right now.
-const USABLE := Color("#4fdc86")
+const EXIT := Color("#4fdc86")
 const HIGHLIGHT := Color("#eef1f5")
 const GOLD := Color("#ffc933")
 const KEY := Color("#c58bff")
@@ -16,7 +12,6 @@ const BACKGROUND := Color("#14161b")
 ## Draw order over the see-through panels, which write no depth and would
 ## otherwise tint everything behind them. Higher is drawn later.
 const ORDER_MARK := 2
-const ORDER_PASSAGE := 3
 const ORDER_THING := 5
 const ORDER_TEXT := 8
 const ORDER_ICON := 10
@@ -63,6 +58,17 @@ static func lit(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.9
 	_draw_over_panels(material, ORDER_THING)
+	return material
+
+
+## For treasure: shiny, with a little light of its own so it never goes dark.
+static func metal(color: Color) -> StandardMaterial3D:
+	var material := lit(color)
+	material.metallic = 0.45
+	material.roughness = 0.35
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 0.08
 	return material
 
 

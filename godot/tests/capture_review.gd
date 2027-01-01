@@ -5,6 +5,7 @@ extends "res://tests/test_runner.gd"
 ##
 ##   godot --path godot -s res://tests/capture_review.gd -- m1
 ##   godot --path godot -s res://tests/capture_review.gd -- orbit
+##   godot --path godot -s res://tests/capture_review.gd -- lineup
 
 const SCREENS := "res://docs/screens/"
 const JPG_QUALITY := 0.88
@@ -37,6 +38,13 @@ func run() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	_folder = arguments[0] if not arguments.is_empty() else "review"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SCREENS + _folder))
+	if _folder == "lineup":
+		root.add_child((load("res://scenes/dev/kit_lineup.tscn") as PackedScene).instantiate())
+		root.size = SIZE
+		await create_timer(0.5).timeout
+		await _shoot("kit_lineup")
+		_done = true
+		return
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	root.size = SIZE

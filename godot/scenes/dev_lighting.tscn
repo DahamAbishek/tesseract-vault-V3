@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/hdri/empty_warehouse_01/empty_warehouse_01_1k.hdr" id="1"]
+
+[sub_resource type="PanoramaSkyMaterial" id="sky_material"]
+panorama = ExtResource("1")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+radiance_size = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.078, 0.086, 0.106, 1)
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.9, 0.94, 1, 1)
+ambient_light_energy = 0.75
+reflected_light_source = 2
+
+[node name="DevLighting" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.868243, -0.390567, 0.305888, 0, 0.616592, 0.787283, -0.496139, -0.683553, 0.535356, 4, 10, 7)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 80.0

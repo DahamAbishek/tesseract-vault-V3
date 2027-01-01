@@ -11,7 +11,11 @@ const ROOM_GAP := 1.36
 const ROOM_PITCH := ROOM_SIZE + ROOM_GAP
 const PANEL_THICKNESS := 0.16
 ## Side of the square opening in a door.
-const DOORWAY := 1.76
+##
+## Wide enough to walk through: a person stands 2 m tall on the floor, and the
+## opening has to sit in the middle of the wall, because a turn can bring any
+## side of it to the bottom.
+const DOORWAY := 3.2
 ## From a room's centre down to the top of its floor panel.
 const FLOOR_OFFSET := ROOM_SIZE / 2.0 - PANEL_THICKNESS
 

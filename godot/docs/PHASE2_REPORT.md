@@ -43,3 +43,41 @@ Planted bug (camera height mirrored): 348 failures.
 - The solid passage blocks are still the main clutter from every angle. M2 replaces them.
 
 **Edits to Phase 1's tests:** `run_play.gd` saves to `docs/screens/play/`, so that Phase 1's pictures stay as evidence, and has four more checks (real mouse drag, wheel, `C`). No check was removed or changed.
+
+## M2: room kit
+
+All geometry is built in code (`scripts/kit/`), with five CC0 texture sets at 1K and one 1K HDRI for reflections. The architecture uses 9 shared materials of the 12 allowed.
+
+    KIT RESULT: 17036 checks, 0 failures
+    ASSETS RESULT: 122 checks, 0 failures
+
+Planted bugs: closed doors never drawn shut, 460 failures. A ledger row removed, 1 failure naming the folder.
+
+**Choices**
+
+- **Fade: an instance shader uniform**, not `GeometryInstance3D.transparency`. The docs say `transparency` is one number per object and "will not disable shadow rendering". Our fade depends on which way a surface faces, and it changes smoothly while a layer turns, so it belongs in the shader. One shared material still serves every room.
+- **No architecture casts a shadow**, so a faded wall can't darken the room behind it. People and props do.
+- **Every piece looks the same after a quarter turn.** A turn can bring a face round sideways, and it must not look different from a fresh one. Rooms also keep the orientation they were turned to, so no texture jumps.
+- **Floor is a look, not a piece.** Whichever wall faces down turns into floor plate, and an opening that faces down gets a grating, so nobody stands on air.
+- **Doorways at the edge of a turning layer shut before it swings** and the new ones open after it. Connectors inside the layer ride along.
+- **`Layout.DOORWAY` went from 1.76 m to 3.2 m.** Openings sit in the middle of a wall, and through the old one a person walked waist-deep in the sill.
+- "You can step here" is now a white glow on the connector instead of green, because saturated colour is reserved. Green marks the exit.
+
+**What the pictures show** (`docs/screens/m2/`, `docs/screens/lineup/`)
+
+- The solid blocks are gone and the vault is far calmer. Everyone can be seen from the default view.
+- The looks differ without reading: a flat grey slab, a dark leaf with an X, an empty frame with a bridge. Gratings mark the way down.
+- Closed doors on the three near sides are faint, because those sides fade. The X is still there if you look for it.
+- The walls read as smoky glass rather than concrete. That is the price of seeing 27 rooms at once (P6). The concrete only shows close up.
+- The "LOCKED" and "GOLD" labels overlap when the gold is in a locked room.
+
+Speed at 1920x1080, vsync off, level 4:
+
+| | M0 | M2 |
+| --- | --- | --- |
+| Standing still, average | 1.17 ms | 2.01 ms |
+| Turning, worst second | 857 fps | 489 fps |
+| Draw calls | 133 | 502 |
+| Video memory | 317 MB | 381 MB |
+
+**Edits to Phase 1's tests:** none.

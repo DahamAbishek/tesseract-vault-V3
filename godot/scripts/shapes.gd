@@ -1,6 +1,7 @@
 class_name Shapes
 extends RefCounted
-## Builds the graybox meshes in code. Each is made once and shared.
+## Builds the icons and outlines in code. Each is made once and shared. The
+## rooms and props are in kit/.
 
 const RING_SEGMENTS := 24
 const DASHES_PER_EDGE := 5
@@ -15,34 +16,6 @@ static func _shared(key: String, build: Callable) -> Mesh:
 	if not _cache.has(key):
 		_cache[key] = build.call()
 	return _cache[key]
-
-
-# --- room faces. They lie in the XY plane, with +z pointing out of the room. ---------
-
-static func wall() -> Mesh:
-	return _shared("wall", func() -> Mesh: return _boxes(
-			[[Vector3.ZERO, Vector3(Layout.ROOM_SIZE, Layout.ROOM_SIZE, Layout.PANEL_THICKNESS)]]))
-
-
-## Four bars around a square opening.
-static func door_frame() -> Mesh:
-	return _shared("door", func() -> Mesh: return _frame(Layout.ROOM_SIZE, Layout.DOORWAY, Layout.PANEL_THICKNESS))
-
-
-static func exit_frame() -> Mesh:
-	return _shared("exit", func() -> Mesh: return _frame(
-			Layout.ROOM_SIZE, Layout.ROOM_SIZE - 4.0 * LINE_WIDTH, LINE_WIDTH))
-
-
-static func _frame(outer: float, inner: float, depth: float) -> Mesh:
-	var bar := (outer - inner) / 2.0
-	var middle := (outer + inner) / 4.0
-	return _boxes([
-		[Vector3(0, middle, 0), Vector3(outer, bar, depth)],
-		[Vector3(0, -middle, 0), Vector3(outer, bar, depth)],
-		[Vector3(middle, 0, 0), Vector3(bar, inner, depth)],
-		[Vector3(-middle, 0, 0), Vector3(bar, inner, depth)],
-	])
 
 
 ## `boxes` holds [centre, size] pairs.

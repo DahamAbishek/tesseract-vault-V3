@@ -18,6 +18,10 @@ const DURATION: Dictionary[Beat, float] = {
 const MAX_DELTA := 0.05
 ## Share of a beat spent turning to face the new way before just walking.
 const TURN_SHARE := 0.4
+## Doorways between a turning layer and its neighbours shut in this share of
+## the beat, and the new ones take this many seconds to open afterwards.
+const SHUT_SHARE := 0.2
+const OPEN_SECONDS := 0.2
 ## How faint the other floors get in "my floor only".
 const OTHER_FLOOR_FADE := 0.12
 const GRAB_RISE := 1.6
@@ -53,32 +57,33 @@ var _guards: Array[FigureView] = []
 var _gold: Node3D
 var _key: Node3D
 var _exit := Node3D.new()
-var _passages := Node3D.new()
+## By the sum of the two cells, which is different for every neighbouring pair.
+var _connectors: Dictionary[Vector3i, KitConnector] = {}
+var _turning := false
 var _marks := Node3D.new()
 var _highlight := Node3D.new()
 
 
 func _init() -> void:
-	for part: Node3D in [_exit, _passages, _marks, _highlight]:
+	for part: Node3D in [_exit, _marks, _highlight]:
 		add_child(part)
 	_player = FigureView.new(Palette.HIGHLIGHT, Shapes.player_icon())
 	add_child(_player)
-	_gold = _make_item("GOLD", Palette.GOLD)
-	_key = _make_item("KEY", Palette.KEY)
+	_gold = _make_item("GOLD", Palette.GOLD, KitMeshes.gold())
+	_key = _make_item("KEY", Palette.KEY, KitMeshes.key())
 	_make_highlight()
 
 
-func _make_item(text: String, color: Color) -> Node3D:
+func _make_item(text: String, color: Color, mesh: Mesh) -> Node3D:
 	var item := Node3D.new()
-	var box := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.0, 0.6, 0.7)
-	box.mesh = mesh
-	box.material_override = Palette.lit(color)
-	box.position.y = 0.4
-	item.add_child(box)
+	var body := MeshInstance3D.new()
+	body.mesh = mesh
+	body.material_override = Palette.metal(color)
+	# Nearly square to the default view: a clear outline, and still two sides in sight.
+	body.rotation.y = Layout.ORBIT_YAW + 0.45
+	item.add_child(body)
 	var label := Palette.label(text, color, 128)
-	label.position.y = 1.2
+	label.position.y = mesh.get_aabb().end.y + 0.45
 	item.add_child(label)
 	add_child(item)
 	return item
@@ -112,9 +117,10 @@ func show_view(view: GameView) -> void:
 
 
 func _build(state: VaultState) -> void:
-	for old: Node in _rooms.values() + _guards:
+	for old: Node in _rooms.values() + _guards + _connectors.values():
 		old.queue_free()
 	_rooms.clear()
+	_connectors.clear()
 	_guards.clear()
 	for key in state.rooms:
 		var room_view := RoomView.new()
@@ -129,25 +135,32 @@ func _build(state: VaultState) -> void:
 	_build_exit(state)
 
 
-## Fixed to the shell, whatever the room there shows on that face.
-func _build_exit(state: VaultState) -> void:
+## The one place that decides where the exit marker goes: fixed to the shell,
+## whatever the room there shows on that face.
+func _exit_transform(state: VaultState) -> Transform3D:
 	var outward := Vector3(VaultTypes.DIRECTION_VECTOR[state.exit_face])
+	return Transform3D(Layout.face_basis(state.exit_face),
+			Layout.cell_to_world(state.exit_position) + outward * (Layout.ROOM_SIZE / 2.0 + Layout.EXIT_OFFSET))
+
+
+func _build_exit(state: VaultState) -> void:
 	var frame := MeshInstance3D.new()
-	frame.mesh = Shapes.exit_frame()
-	frame.material_override = Palette.unlit(Palette.HIGHLIGHT)
-	frame.basis = Layout.face_basis(state.exit_face)
+	frame.mesh = KitMeshes.exit_marker()
+	frame.material_override = Palette.unlit(Palette.EXIT)
 	_exit.add_child(frame)
-	var label := Palette.label("EXIT", Palette.HIGHLIGHT, 160)
-	label.position = outward * 1.2
+	var label := Palette.label("EXIT", Palette.EXIT, 160)
+	# Local +z is outward.
+	label.position = Vector3.BACK * 1.2
 	_exit.add_child(label)
-	_exit.position = Layout.cell_to_world(state.exit_position) + outward * (Layout.ROOM_SIZE / 2.0 + Layout.EXIT_OFFSET)
+	_exit.transform = _exit_transform(state)
 
 
 func _show_state(state: VaultState) -> void:
 	_state = state
+	var ways := _open_directions()
 	for cell in _rooms:
 		var room := state.room_at(cell)
-		_rooms[cell].show_room(room, cell, room.locked and not state.has_key)
+		_rooms[cell].show_room(room, cell, room.locked and not state.has_key, ways[cell])
 	_player.transform = _player_stand(state, _arrested)
 	for i in _guards.size():
 		var guard := state.guards[i]
@@ -157,7 +170,7 @@ func _show_state(state: VaultState) -> void:
 		_guards[i].set_icon_scale(1.0)
 	_show_item(_gold, _gold_cell(state))
 	_show_item(_key, _key_cell(state))
-	_refresh_passages()
+	_refresh_connectors()
 	_refresh_marks()
 	_refresh_fade(false)
 	_highlight.transform = Transform3D.IDENTITY
@@ -238,24 +251,55 @@ func _show_item(item: Node3D, cell: Variant) -> void:
 		item.position = Layout.cell_to_world(cell) + Vector3.DOWN * Layout.FLOOR_OFFSET
 
 
-func _refresh_passages() -> void:
-	for old in _passages.get_children():
-		old.queue_free()
+## Each room's open doorways, straight from the rules' list.
+func _open_directions() -> Dictionary[Vector3i, Array]:
+	var ways: Dictionary[Vector3i, Array] = {}
+	for cell in _rooms:
+		ways[cell] = [] as Array[String]
+	for pair in _doorways:
+		ways[pair[0]].append(VaultMatrix.direction_between(pair[0], pair[1]))
+		ways[pair[1]].append(VaultMatrix.direction_between(pair[1], pair[0]))
+	return ways
+
+
+## Keeps the connectors that are still right, so they don't flicker, and lets
+## new ones open up.
+func _refresh_connectors() -> void:
+	var wanted: Dictionary[Vector3i, KitConnector] = {}
 	for pair in _doorways:
 		var from: Vector3i = pair[0]
 		var to: Vector3i = pair[1]
-		var passage := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE * Layout.DOORWAY
-		box.size[Vector3(to - from).abs().max_axis_index()] = Layout.ROOM_GAP
-		passage.mesh = box
-		passage.position = (Layout.cell_to_world(from) + Layout.cell_to_world(to)) / 2.0
-		var faded := _is_faded(from) and _is_faded(to)
-		var color := Color(Palette.USABLE, 0.85) if _is_usable(from, to) else Color(Palette.PASSAGE, 0.3)
-		if faded:
-			color.a *= OTHER_FLOOR_FADE
-		passage.material_override = Palette.unlit(color, Palette.ORDER_PASSAGE)
-		_passages.add_child(passage)
+		var direction := VaultMatrix.direction_between(from, to)
+		var connector: KitConnector = _connectors.get(from + to)
+		var is_new := connector == null
+		if is_new:
+			connector = KitConnector.new()
+			add_child(connector)
+			connector.place(Transform3D(Layout.face_basis(direction), _middle(from, to)))
+		else:
+			# Keeps its own turn, like the rooms do.
+			connector.place(Transform3D(OrbitRig.nearest_cube_rotation(connector.basis), _middle(from, to)))
+		connector.join(_rooms[from], _rooms[to], direction)
+		if is_new:
+			connector.set_open(1.0 if instant or _connectors.is_empty() else 0.0)
+		connector.set_usable(_is_usable(from, to))
+		wanted[from + to] = connector
+	for key in _connectors:
+		if not wanted.has(key):
+			_connectors[key].queue_free()
+	_connectors = wanted
+
+
+func _middle(from: Vector3i, to: Vector3i) -> Vector3:
+	return (Layout.cell_to_world(from) + Layout.cell_to_world(to)) / 2.0
+
+
+func _process(delta: float) -> void:
+	if _turning:
+		return
+	for connector: KitConnector in _connectors.values():
+		if connector.open < 1.0:
+			connector.set_open(minf(1.0, connector.open + delta / OPEN_SECONDS))
 
 
 ## The rules already said which steps are legal. This only matches them up.
@@ -295,13 +339,16 @@ func _is_faded(cell: Vector3i) -> bool:
 func _refresh_fade(turning: bool) -> void:
 	for cell in _rooms:
 		_rooms[cell].set_fade(OTHER_FLOOR_FADE if _is_faded(cell) and not turning else 1.0)
-	_passages.visible = not turning
+	for pair in _doorways:
+		var connector: KitConnector = _connectors.get(pair[0] + pair[1])
+		if connector != null:
+			var faded := _is_faded(pair[0]) and _is_faded(pair[1]) and not turning
+			connector.fade = OTHER_FLOOR_FADE if faded else 1.0
 	_marks.visible = not turning
 
 
 func toggle_floor_only() -> void:
 	floor_only = not floor_only
-	_refresh_passages()
 	_refresh_marks()
 
 
@@ -345,7 +392,10 @@ func _guards_moved(before: VaultState, after: VaultState) -> bool:
 
 func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove = null) -> void:
 	if beat == Beat.ROTATE:
+		_turning = true
 		_refresh_fade(true)
+		for connector: KitConnector in _connectors.values():
+			connector.set_usable(false)
 	var progress := 1.0 if instant else 0.0
 	while progress < 1.0:
 		await get_tree().process_frame
@@ -361,6 +411,8 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 	beat_ended.emit(target)
 	if beat == Beat.ROTATE:
 		_rekey_rooms(move)
+		_rekey_connectors(move)
+		_turning = false
 	# Doors and sight belong to the new state, and guards never move a door.
 	_doorways = view.open_doorways
 	_sight = view.guard_sight
@@ -376,15 +428,48 @@ func _rekey_rooms(move: VaultMove) -> void:
 	_rooms = rekeyed
 
 
+## Connectors inside the layer went along. Those at its edge are shut and gone.
+func _rekey_connectors(move: VaultMove) -> void:
+	var rekeyed: Dictionary[Vector3i, KitConnector] = {}
+	for pair in _doorways:
+		var connector := _connectors[pair[0] + pair[1]]
+		match _riders(pair, move):
+			0:
+				rekeyed[pair[0] + pair[1]] = connector
+			1:
+				connector.queue_free()
+			2:
+				rekeyed[VaultMatrix.rotate_coordinate(pair[0], move.axis, move.clockwise)
+						+ VaultMatrix.rotate_coordinate(pair[1], move.axis, move.clockwise)] = connector
+	_connectors = rekeyed
+
+
+## How many of a doorway's two rooms go along with the turn.
+func _riders(pair: Array, move: VaultMove) -> int:
+	return int(VaultMatrix.in_layer(pair[0], move.axis, move.layer_index)) \
+			+ int(VaultMatrix.in_layer(pair[1], move.axis, move.layer_index))
+
+
+func _pose_connectors(move: VaultMove, swing: Basis, progress: float) -> void:
+	for pair in _doorways:
+		var connector := _connectors[pair[0] + pair[1]]
+		match _riders(pair, move):
+			1:
+				connector.set_open(maxf(0.0, 1.0 - progress / SHUT_SHARE))
+			2:
+				connector.transform = Transform3D(swing, Vector3.ZERO) * connector.home
+
+
 ## Places everything `progress` (0..1) of the way from the state to `target`.
 func _pose(beat: Beat, target: VaultState, move: VaultMove, progress: float) -> void:
 	var swing := _swing(move, progress)
 	if beat == Beat.ROTATE:
 		for cell in _rooms:
 			if VaultMatrix.in_layer(cell, move.axis, move.layer_index):
-				_rooms[cell].transform = Transform3D(swing, swing * Layout.cell_to_world(cell))
+				_rooms[cell].transform = Transform3D(swing, Vector3.ZERO) * _rooms[cell].home
 		if selected_layer != null and selected_layer.axis == move.axis and selected_layer.index == move.layer_index:
 			_highlight.basis = swing
+		_pose_connectors(move, swing, progress)
 		_swing_item(_gold, _gold_cell(_state), move, swing)
 		_swing_item(_key, _key_cell(_state), move, swing)
 
@@ -508,6 +593,20 @@ func _agrees(figure: FigureView, wanted: Transform3D) -> bool:
 ## The cell a guard's figure is standing in on screen.
 func guard_cell(i: int) -> Vector3i:
 	return Vector3i((_guards[i].position / Layout.ROOM_PITCH).round()) + Vector3i.ONE
+
+
+## The doorways that are drawn, read back from the nodes. For tests.
+func shown_doorways() -> Array[Array]:
+	var shown: Array[Array] = []
+	for connector: KitConnector in _connectors.values():
+		if connector.visible:
+			var along := connector.basis.z * Layout.ROOM_PITCH / 2.0
+			shown.append([_cell_at(connector.position - along), _cell_at(connector.position + along)])
+	return shown
+
+
+func _cell_at(at: Vector3) -> Vector3i:
+	return Vector3i((at / Layout.ROOM_PITCH).round()) + Vector3i.ONE
 
 
 func room_views() -> Array[RoomView]:

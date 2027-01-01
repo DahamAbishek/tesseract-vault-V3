@@ -1,0 +1,64 @@
+shader_type spatial;
+// Every piece of architecture: CC0 PBR textures plus the dollhouse cutaway.
+//
+// How solid a surface is depends on which way it faces in the WORLD, worked
+// out every frame. So a wall fades smoothly as its layer turns, a floor turns
+// into a wall the same way, and nothing changes at the end of a turn.
+render_mode blend_mix, cull_back, depth_draw_never;
+
+uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_anisotropic;
+uniform vec3 tint : source_color = vec3(0.5);
+// Average brightness of albedo_map, so `tint` is the colour you actually get.
+uniform float albedo_mean = 0.5;
+uniform float metallic = 0.0;
+
+uniform float front_opacity = 0.05;
+uniform float back_opacity = 0.3;
+uniform float floor_opacity = 0.7;
+
+// A second look for surfaces that turn into walkable floor.
+uniform bool has_floor_look = false;
+uniform sampler2D floor_albedo_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D floor_normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform vec3 floor_tint : source_color = vec3(0.4);
+uniform float floor_albedo_mean = 0.5;
+
+// Below 1 while the view is limited to another floor, or a door is opening.
+instance uniform float fade = 1.0;
+// Lights up a doorway the player can step through.
+instance uniform float glow = 0.0;
+
+varying float opacity;
+varying float floorness;
+
+void vertex() {
+	// The mesh says which way out of the room this surface looks (COLOR).
+	vec3 outward = normalize(mat3(MODEL_MATRIX) * (COLOR.rgb * 2.0 - 1.0));
+	// The vault is centred on the world origin.
+	float toward_camera = dot(outward, normalize(CAMERA_POSITION_WORLD));
+	floorness = smoothstep(0.5, 1.0, -outward.y);
+	// A floor is only solid from above. Seen from below it is a front wall.
+	opacity = mix(mix(back_opacity, floor_opacity, floorness), front_opacity, smoothstep(-0.3, 0.3, toward_camera));
+}
+
+// Keeps the texture's light and dark, and takes the colour from `wanted`.
+vec3 tinted(vec3 texel, vec3 wanted, float mean) {
+	return clamp(wanted * dot(texel, vec3(0.2126, 0.7152, 0.0722)) / mean, 0.0, 1.0);
+}
+
+void fragment() {
+	vec3 albedo = tinted(texture(albedo_map, UV).rgb, tint, albedo_mean);
+	vec3 bumps = texture(normal_map, UV).rgb;
+	if (has_floor_look) {
+		albedo = mix(albedo, tinted(texture(floor_albedo_map, UV).rgb, floor_tint, floor_albedo_mean), floorness);
+		bumps = mix(bumps, texture(floor_normal_map, UV).rgb, floorness);
+	}
+	ALBEDO = albedo;
+	NORMAL_MAP = bumps;
+	ROUGHNESS = texture(roughness_map, UV).r;
+	METALLIC = metallic;
+	EMISSION = vec3(0.75, 0.9, 1.0) * glow;
+	ALPHA = clamp(opacity * (1.0 + glow) * fade, 0.0, 1.0);
+}

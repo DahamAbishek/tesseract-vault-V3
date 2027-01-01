@@ -25,6 +25,8 @@ const DEFAULT_VIEW := KEY_C
 const NEXT_CORNER := KEY_RIGHT
 const PREVIOUS_CORNER := KEY_LEFT
 
+const DEV_LIGHTING := preload("res://scenes/dev_lighting.tscn")
+
 var session := GameSession.new()
 var vault_view := VaultView.new()
 var camera := Camera3D.new()
@@ -50,21 +52,8 @@ func _add_camera_and_light() -> void:
 	add_child(camera)
 	_apply_orbit()
 
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Palette.BACKGROUND
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color.WHITE
-	environment.ambient_light_energy = 0.6
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-
-	var sun := DirectionalLight3D.new()
-	sun.light_energy = 0.8
-	add_child(sun)
-	# From above and to one side, so the three visible sides differ.
-	sun.look_at_from_position(Vector3(4.0, 10.0, 7.0), Vector3.ZERO)
+	# A placeholder rig, all in one scene so that it can be replaced whole.
+	add_child(DEV_LIGHTING.instantiate())
 
 
 func _process(delta: float) -> void:
