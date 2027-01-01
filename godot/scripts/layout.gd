@@ -51,6 +51,15 @@ const OUTLINE_MARGIN := 0.12
 ## Distance from a wall to the exit frame just outside it.
 const EXIT_OFFSET := 0.32
 
+# --- the arrest, as in the web build's Vault.tsx. Seen from the fixed camera. ---------
+
+## Share of SIDESTEP that the two stand apart: close enough to hold on.
+const ARREST_SIDE := 0.65
+## The player faces the camera.
+const HELD_YAW := PI / 4.0
+## The guard is turned toward the player, but still shows their face.
+const HOLDING_YAW := HELD_YAW + 1.0
+
 # --- camera -----------------------------------------------------------------------
 
 ## Same framing as the web build: on the (1,1,1) diagonal, 45 degree lens.

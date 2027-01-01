@@ -101,6 +101,17 @@ func _test_known_games() -> void:
 			for step: Dictionary in game["steps"]:
 				_main.session.play(VaultMove.from_dict(step["move"]))
 			check(_main.vault_view.room_views().size() == 27, "still 27 rooms")
+			_check_guards_on_screen(_main.session.view.state, game["name"])
+
+
+## After a loss one guard has come to the player. Everyone else stays put.
+func _check_guards_on_screen(state: VaultState, game_name: String) -> void:
+	var catcher := VaultView.catcher_index(state)
+	check((catcher >= 0) == (state.status == VaultTypes.LOST), "%s: a catcher only after a loss" % game_name)
+	for i in state.guards.size():
+		var wanted := state.player_position if i == catcher else state.guards[i].position
+		check(_main.vault_view.guard_cell(i) == wanted, "%s: %s stands in %s" % [
+			game_name, state.guards[i].guard_id, _main.vault_view.guard_cell(i)])
 
 
 ## Where each step leads on screen, through the real camera. Screen y grows down.

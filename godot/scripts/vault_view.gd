@@ -32,12 +32,17 @@ var floor_only := false:
 	set(value):
 		floor_only = value
 		_refresh_fade(false)
+## 0..1 through the arrest. For tests that want to catch it midway.
+var arrest_progress := 0.0
 var selected_layer: Layer:
 	set(value):
 		selected_layer = value
 		_refresh_highlight()
 
 var _state: VaultState
+## The arrest has been played. The rules leave the guard wherever they raised
+## the alarm, so from here on the picture shows more than the state says.
+var _arrested := false
 var _legal_steps: Array[String] = []
 var _doorways: Array[Array] = []
 var _sight: Dictionary[String, Array] = {}
@@ -93,6 +98,8 @@ func _make_highlight() -> void:
 
 ## A new game: nothing carries over from what was on screen.
 func start(view: GameView) -> void:
+	_arrested = false
+	arrest_progress = 0.0
 	_build(view.state)
 	show_view(view)
 
@@ -141,10 +148,11 @@ func _show_state(state: VaultState) -> void:
 	for cell in _rooms:
 		var room := state.room_at(cell)
 		_rooms[cell].show_room(room, cell, room.locked and not state.has_key)
-	_player.transform = _standing(state.player_position, state.player_facing, _player_side(state))
+	_player.transform = _player_stand(state, _arrested)
 	for i in _guards.size():
 		var guard := state.guards[i]
-		_guards[i].transform = _standing(guard.position, guard.facing, _guard_side(state, i))
+		_guards[i].transform = _guard_stand(state, i, _arrested)
+		_guards[i].set_reach(1.0 if _arrested and i == catcher_index(state) else 0.0, _reach_yaw())
 		_guards[i].set_look(Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
 		_guards[i].set_icon_scale(1.0)
 	_show_item(_gold, _gold_cell(state))
@@ -156,8 +164,43 @@ func _show_state(state: VaultState) -> void:
 
 
 func _standing(cell: Vector3i, facing: String, side: float) -> Transform3D:
+	return _stand_at(cell, Layout.yaw_of(facing), side)
+
+
+func _stand_at(cell: Vector3i, yaw: float, side: float) -> Transform3D:
 	var at := Layout.cell_to_world(cell) + Vector3.DOWN * Layout.FLOOR_OFFSET + Layout.ASIDE * side
-	return Transform3D(Basis(Vector3.UP, Layout.yaw_of(facing)), at)
+	return Transform3D(Basis(Vector3.UP, yaw), at)
+
+
+func _player_stand(state: VaultState, arrested: bool) -> Transform3D:
+	if arrested:
+		return _stand_at(state.player_position, Layout.HELD_YAW, Layout.ARREST_SIDE)
+	return _standing(state.player_position, state.player_facing, _player_side(state))
+
+
+func _guard_stand(state: VaultState, i: int, arrested: bool) -> Transform3D:
+	if arrested and i == catcher_index(state):
+		return _stand_at(state.player_position, Layout.HOLDING_YAW, -Layout.ARREST_SIDE)
+	return _standing(state.guards[i].position, state.guards[i].facing, _guard_side(state, i))
+
+
+## One guard makes the arrest: whoever is already in the room, otherwise the
+## first who raised the alarm. -1 if nobody did.
+static func catcher_index(state: VaultState) -> int:
+	var first := -1
+	for i in state.guards.size():
+		if state.guards[i].detection != VaultTypes.ALERTED:
+			continue
+		if state.guards[i].position == state.player_position:
+			return i
+		if first < 0:
+			first = i
+	return first
+
+
+## From the guard to the player during the hold, relative to the way the guard faces.
+func _reach_yaw() -> float:
+	return atan2(Layout.ASIDE.x, Layout.ASIDE.z) - Layout.HOLDING_YAW
 
 
 ## Screen right for the player and left for the guard, when they meet.
@@ -313,6 +356,8 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 	else:
 		# Let the end pose be drawn before the next state replaces it.
 		await get_tree().process_frame
+	if beat == Beat.CAUGHT:
+		_arrested = true
 	beat_ended.emit(target)
 	if beat == Beat.ROTATE:
 		_rekey_rooms(move)
@@ -396,11 +441,23 @@ func _pose_grab(item: Node3D, progress: float) -> void:
 	item.scale = Vector3.ONE * maxf(0.01, 1.0 - ease_in_out(progress))
 
 
+## The guard walks over, turns to the player and takes hold. The outcome was
+## decided before this plays. A guard who sees you has an open doorway to you,
+## so the straight line goes through it.
 func _pose_caught(progress: float) -> void:
-	var growth := CAUGHT_GROWTH * absf(sin(progress * PI * CAUGHT_PULSES))
-	for i in _guards.size():
-		if _state.guards[i].detection == VaultTypes.ALERTED:
-			_guards[i].set_icon_scale(1.0 + growth)
+	arrest_progress = progress
+	var i := catcher_index(_state)
+	# Walk first, then turn and reach out.
+	var closing := maxf(0.0, 1.0 - (1.0 - progress) / TURN_SHARE)
+	_move_between(_guards[i], _guard_stand(_state, i, false), _guard_stand(_state, i, true), progress, closing)
+	_move_between(_player, _player_stand(_state, false), _player_stand(_state, true), progress, minf(1.0, progress / TURN_SHARE))
+	_guards[i].set_reach(closing, _reach_yaw())
+	_guards[i].set_icon_scale(1.0 + CAUGHT_GROWTH * absf(sin(progress * PI * CAUGHT_PULSES)))
+
+
+func _move_between(figure: FigureView, from: Transform3D, to: Transform3D, progress: float, turned: float) -> void:
+	var yaw := lerp_angle(from.basis.get_euler().y, to.basis.get_euler().y, turned)
+	figure.transform = Transform3D(Basis(Vector3.UP, yaw), from.origin.lerp(to.origin, ease_in_out(progress)))
 
 
 ## Slow start and stop. Same curve as motion.ts.
@@ -426,12 +483,11 @@ func pose_mismatch(target: VaultState) -> String:
 	if seen.size() != target.rooms.size():
 		return "two rooms ended in the same cell"
 
-	if not _agrees(_player, _standing(target.player_position, target.player_facing, _player_side(target))):
+	if not _agrees(_player, _player_stand(target, _arrested)):
 		return "the player would snap"
 	for i in _guards.size():
-		var guard := target.guards[i]
-		if not _agrees(_guards[i], _standing(guard.position, guard.facing, _guard_side(target, i))):
-			return "%s would snap" % guard.guard_id
+		if not _agrees(_guards[i], _guard_stand(target, i, _arrested)):
+			return "%s would snap" % target.guards[i].guard_id
 	if not _item_agrees(_gold, _gold_cell(target)) or not _item_agrees(_key, _key_cell(target)):
 		return "the gold or the key would snap"
 	return ""
@@ -447,6 +503,11 @@ func _item_agrees(item: Node3D, cell: Variant) -> bool:
 func _agrees(figure: FigureView, wanted: Transform3D) -> bool:
 	return figure.transform.origin.distance_to(wanted.origin) < SNAP_TOLERANCE \
 			and figure.transform.basis.z.distance_to(wanted.basis.z) < SNAP_TOLERANCE
+
+
+## The cell a guard's figure is standing in on screen.
+func guard_cell(i: int) -> Vector3i:
+	return Vector3i((_guards[i].position / Layout.ROOM_PITCH).round()) + Vector3i.ONE
 
 
 func room_views() -> Array[RoomView]:

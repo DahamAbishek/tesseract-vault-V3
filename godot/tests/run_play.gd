@@ -37,6 +37,7 @@ func run() -> void:
 
 	await _press(KEY_T)
 	check(_main.session.view.state.turn_count == 0, "T restarts the level")
+	_shoot_arrest()
 	await _play_golden("loss: seen by a guard", false)
 	check(_main.session.view.state.status == VaultTypes.LOST, "level 1 is lost")
 	await _shoot("04_guard_alerted")
@@ -54,6 +55,15 @@ func run() -> void:
 	await _shoot("07_level_4")
 	await _measure_fps()
 	_done = true
+
+
+## Must be seen while it happens, not only once it is over.
+func _shoot_arrest() -> void:
+	while _main.session.view.state.status != VaultTypes.LOST:
+		await process_frame
+	while _main.vault_view.arrest_progress < 0.5:
+		await process_frame
+	await _shoot("04b_guard_walks_over")
 
 
 func _on_beat_ended(target: VaultState) -> void:

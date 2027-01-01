@@ -17,8 +17,8 @@ Branch `godot-port`, from `main` at `48d228a`. Godot 4.8.stable.official.6b1d992
     level-04.json: 83 steps
     PARITY RESULT: 2904 checks, 0 failures
     UNIT RESULT: 182 checks, 0 failures
-    SMOKE RESULT: 1444 checks, 0 failures
-    PLAY RESULT: 57 checks, 0 failures
+    SMOKE RESULT: 1675 checks, 0 failures
+    PLAY RESULT: 58 checks, 0 failures
 
 Python: 138 passed before the work and after the rules and graybox were finished. `backend/app` was not changed.
 
@@ -37,7 +37,7 @@ Command used, from the repo root (`godot` on PATH is the GUI build, which prints
 - GPU: `D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 5050 Laptop GPU`
 - Average FPS at 1280x720: 61 with vsync, about 1,350 to 1,700 without. Measured on level 4, standing still.
 
-Screenshots in `docs/screens/`: start, layer selected, mid-rotation, guard suspicious, guard alerted, win, my floor only, level 4.
+Screenshots in `docs/screens/`: start, layer selected, mid-rotation, guard suspicious, guard walking over, guard alerted and holding the player, win, my floor only, level 4.
 
 ## Where the prompt and the repo differed
 
@@ -49,7 +49,7 @@ Screenshots in `docs/screens/`: start, layer selected, mid-rotation, guard suspi
 ## Choices to know about
 
 - Screenshots and input came from `run_play.gd`, not MCP: the connected editor had another project open.
-- In the "caught" beat the guard's icon pulses. The web build walks the guard over and zooms in, which puts the guard somewhere the state doesn't.
+- In the "caught" beat the guard who raised the alarm walks over and takes hold of the player, as in the web build. This is drawn on top of the final state, which still has the guard where they raised the alarm. Unlike the web build, the camera doesn't zoom in and the other guards stay visible.
 - New keys: `T` restart, `N` / `B` next and previous level.
 - How see-through a wall is depends on its direction in the world, worked out every frame, so walls fade smoothly during a turn.
 
@@ -62,5 +62,4 @@ Screenshots in `docs/screens/`: start, layer selected, mid-rotation, guard suspi
 
 ## Open questions
 
-1. Should the Godot build get the web build's arrest scene, or stay with the state's positions?
-2. `main` has uncommitted frontend work. It was left alone, so it is still uncommitted on this branch.
+1. `main` has uncommitted frontend work. It was left alone, so it is still uncommitted on this branch.
