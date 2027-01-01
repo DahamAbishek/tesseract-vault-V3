@@ -1,3 +1,5 @@
 # Godot's import cache: rebuilt by `--import` or by opening the editor.
 .godot/
 /android/
+# Exported builds. tools/build_release.ps1 makes them.
+/build/
