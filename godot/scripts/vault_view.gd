@@ -13,6 +13,10 @@ signal rooms_built
 signal rooms_leaving
 ## The exit cell now shows `room`, or a turn has begun and it is nobody's (null).
 signal exit_room_changed(room: RoomView)
+## The rules' sentences, at the moment the picture shows what they say.
+signal told(sentences: Array[String])
+## Something in a beat that the rules have no sentence for. An event of AudioCues.
+signal moment(event: StringName)
 
 enum Beat { ROTATE, STEP, GRAB, GUARDS, CAUGHT }
 
@@ -23,6 +27,11 @@ const DURATION: Dictionary[Beat, float] = {
 }
 ## Longest step per frame, so a hiccup slows the motion instead of skipping it.
 const MAX_DELTA := 0.05
+## Share of each beat after which its sound comes: walkers turn first, and the
+## hand falls on the shoulder late in the arrest.
+const SOUND_AT: Dictionary[Beat, float] = {
+	Beat.ROTATE: 0.0, Beat.STEP: TURN_SHARE, Beat.GRAB: 0.0, Beat.GUARDS: TURN_SHARE, Beat.CAUGHT: HOLD_FROM,
+}
 ## Share of a beat spent turning to face the new way before just walking.
 const TURN_SHARE := 0.3
 ## Doorways between a turning layer and its neighbours shut in this share of
@@ -369,6 +378,7 @@ func _open_directions() -> Dictionary[Vector3i, Array]:
 ## new ones open up.
 func _refresh_connectors() -> void:
 	var wanted: Dictionary[Vector3i, KitConnector] = {}
+	var some_open := false
 	for pair in _doorways:
 		var from: Vector3i = pair[0]
 		var to: Vector3i = pair[1]
@@ -385,12 +395,15 @@ func _refresh_connectors() -> void:
 		connector.join(_rooms[from], _rooms[to], direction)
 		if is_new:
 			connector.set_open(1.0 if instant or _connectors.is_empty() else 0.0)
+			some_open = some_open or connector.open < 1.0
 		connector.set_usable(_is_usable(from, to))
 		wanted[from + to] = connector
 	for key in _connectors:
 		if not wanted.has(key):
 			_connectors[key].queue_free()
 	_connectors = wanted
+	if some_open:
+		_say(&"doors_opening")
 
 
 func _middle(from: Vector3i, to: Vector3i) -> Vector3:
@@ -496,8 +509,12 @@ func play_turn(move: VaultMove, view: GameView) -> void:
 			await _play_beat(Beat.STEP, view.after_action, view)
 		VaultMove.INTERACT:
 			await _play_beat(Beat.GRAB, view.after_action, view)
+		VaultMove.WAIT:
+			_tell(view.events.slice(0, 1))
 	if _guards_moved(view.after_action, view.state):
 		await _play_beat(Beat.GUARDS, view.state, view)
+	# The first sentence is the action's own, and came with its beat.
+	_tell(view.events.slice(1))
 	if view.state.status == VaultTypes.LOST:
 		_show_state(view.state)
 		await _play_beat(Beat.CAUGHT, view.state, view)
@@ -522,7 +539,11 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 		for connector: KitConnector in _connectors.values():
 			connector.set_usable(false)
 	var progress := 1.0 if instant else 0.0
+	var has_sounded := false
 	while progress < 1.0 and not instant:
+		if progress >= SOUND_AT[beat] and not has_sounded:
+			has_sounded = true
+			_sound(beat, target, view, move)
 		await get_tree().process_frame
 		progress = minf(1.0, progress + minf(get_process_delta_time(), MAX_DELTA) / (DURATION[beat] * pace))
 		_pose(beat, target, move, progress)
@@ -535,6 +556,7 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 		_arrested = true
 	beat_ended.emit(target)
 	if beat == Beat.ROTATE:
+		_say(&"layer_settled")
 		_rekey_rooms(move)
 		_rekey_connectors(move)
 		_turning = false
@@ -542,6 +564,32 @@ func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove 
 	_doorways = view.open_doorways
 	_sight = view.guard_sight
 	_show_state(target)
+
+
+## One sound for each beat, whoever takes part in it.
+func _sound(beat: Beat, target: VaultState, view: GameView, move: VaultMove) -> void:
+	match beat:
+		Beat.GUARDS:
+			# Turning on the spot makes no step.
+			if range(_guards.size()).any(func(i: int) -> bool: return _state.guards[i].position != target.guards[i].position):
+				_say(&"guards_moved")
+		Beat.CAUGHT:
+			_say(&"arrested")
+		_:
+			_tell(view.events.slice(0, 1))
+	if beat == Beat.ROTATE and _doorways.any(func(pair: Array) -> bool: return _riders(pair, move) == 1):
+		_say(&"doors_shutting")
+
+
+## A turn that is skipped makes no sound.
+func _tell(sentences: Array[String]) -> void:
+	if not instant and not sentences.is_empty():
+		told.emit(sentences)
+
+
+func _say(event: StringName) -> void:
+	if not instant:
+		moment.emit(event)
 
 
 ## The nodes went along with their rooms, so they answer to new cells now.

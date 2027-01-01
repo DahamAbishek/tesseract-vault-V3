@@ -18,12 +18,21 @@ const BACKDROP_SPEED := 0.06
 ## In a player's build. With the debug keys on, F11 changes the quality.
 const FULLSCREEN := KEY_F11
 const LOG_FOLDER := "user://logs"
+## The sound of each button. Those not named here just click.
+const BUTTON_SOUNDS: Dictionary[StringName, StringName] = {
+	MenuScreen.CONTINUE: &"confirmed", LevelsScreen.PICKED: &"confirmed", LevelsScreen.RESUME: &"confirmed",
+	LevelsScreen.START_OVER: &"confirmed", PauseScreen.RESTART: &"confirmed", ResultScreen.AGAIN: &"confirmed",
+	ResultScreen.NEXT: &"confirmed", SettingsScreen.KEEP: &"confirmed",
+	ControlsScreen.BACK: &"went_back", PauseScreen.KEEP: &"went_back", LevelsScreen.LEAVE: &"went_back",
+	SettingsScreen.REVERT: &"went_back", PauseScreen.QUIT_TO_MENU: &"went_back",
+}
 
 var flow := AppFlow.new()
 var settings: AppSettings
 var saves := SaveStore.new()
 var scores := ScoreStore.new()
 var game: Main = GAME.instantiate()
+var sounds := SoundBoard.new()
 ## Tests shorten these.
 var fade_seconds := 0.25
 ## Between the end of the last beat and the result.
@@ -40,10 +49,14 @@ var _unsaved := false
 ## A level is being played, not shown behind the menu.
 var _is_run := false
 var _is_new_best := false
+## The highlight moved, and nothing else has made a sound since.
+var _hover_waits := false
 var _tier_is_fixed := QualityManager.is_asked_for()
 
 
 func _ready() -> void:
+	if SelfTest.is_asked():
+		DataFolder.use_scratch()
 	game.in_app = true
 	game.listening = false
 	game.dev_keys = DevGate.is_open()
@@ -52,6 +65,8 @@ func _ready() -> void:
 	if get_viewport() == get_window():
 		_display = DisplayControl.new(get_window())
 	add_child(game)
+	add_child(sounds)
+	sounds.follow(game)
 	_add_screens()
 	_add_fade()
 	_apply_settings()
@@ -60,7 +75,10 @@ func _ready() -> void:
 	game.session.game_started.connect(func(_view: GameView) -> void: _save_run())
 	game.session.turn_played.connect(_on_turn_played)
 	game.level_wanted.connect(_on_level_wanted)
+	get_viewport().gui_focus_changed.connect(func(_control: Control) -> void: _hover_waits = true)
 	_start()
+	if SelfTest.is_asked():
+		add_child(SelfTest.new(self))
 
 
 func _start() -> void:
@@ -120,6 +138,7 @@ func _apply_settings() -> void:
 	# A tier asked for on the command line holds until another one is picked.
 	if game.quality.tier != settings.quality and not _tier_is_fixed:
 		game.quality.set_tier(settings.quality)
+	AudioCues.apply_volumes(settings)
 	if _display != null:
 		_display.apply(settings)
 
@@ -127,6 +146,7 @@ func _apply_settings() -> void:
 func _on_setting_changed(setting: String, value: Variant) -> void:
 	var window_before := _window_settings()
 	settings.change(setting, value)
+	_ui_sound(&"clicked")
 	if setting == "quality":
 		_tier_is_fixed = false
 	_after_change(window_before)
@@ -229,6 +249,8 @@ func _load(build: Callable, next: AppFlow.State) -> void:
 	await game.finish_turn()
 	# The scenery behind the menu is not a run, and must not be saved as one.
 	_is_run = next == AppFlow.State.PLAYING
+	if _is_run:
+		sounds.on_event(&"level_started")
 	build.call()
 	game.orbit.snap_home()
 	game.orbit.finish()
@@ -295,15 +317,25 @@ func _fade_to(amount: float) -> void:
 
 func _process(delta: float) -> void:
 	saves.poll()
+	# A screen that opens moves the highlight too. That is not a second sound.
+	if _hover_waits:
+		_hover_waits = false
+		sounds.on_event(&"hovered")
 	# Turning the camera, never a layer: that would be a move.
 	if not flow.in_game() and flow.state != AppFlow.State.LOADING and not Determinism.holds_still():
 		game.orbit.orbit(BACKDROP_SPEED * delta, 0.0)
+
+
+func _ui_sound(event: StringName) -> void:
+	_hover_waits = false
+	sounds.on_event(event)
 
 
 # --- screens -----------------------------------------------------------------------------------
 
 func _on_flow_changed(from: AppFlow.State, to: AppFlow.State) -> void:
 	game.listening = to == AppFlow.State.PLAYING
+	_follow_flow.call_deferred(from, to)
 	if to == AppFlow.State.LOADING:
 		# The old screen stays until the picture is black, but can't be used.
 		get_viewport().gui_release_focus()
@@ -330,6 +362,17 @@ func _on_flow_changed(from: AppFlow.State, to: AppFlow.State) -> void:
 		_show_result_if_over()
 
 
+## Once the screen is open, because opening it moves the highlight.
+func _follow_flow(from: AppFlow.State, to: AppFlow.State) -> void:
+	_hover_waits = false
+	if from == AppFlow.State.PLAYING and to == AppFlow.State.PAUSED:
+		sounds.on_event(&"paused")
+	elif from == AppFlow.State.PAUSED and to == AppFlow.State.PLAYING:
+		sounds.on_event(&"resumed")
+	elif to == AppFlow.State.RESULT:
+		sounds.on_event(&"new_best" if _is_new_best else &"result_shown")
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not game.dev_keys and key.pressed and not key.echo and key.physical_keycode == FULLSCREEN:
@@ -337,6 +380,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_toggle_fullscreen()
 	if event.is_action_pressed(GameKeys.PAUSE, false, true):
 		get_viewport().set_input_as_handled()
+		# Pausing and going on have sounds of their own.
+		if flow.state not in [AppFlow.State.PLAYING, AppFlow.State.PAUSED, AppFlow.State.LOADING, AppFlow.State.MENU]:
+			_ui_sound(&"went_back")
 		_go_back()
 
 
@@ -350,6 +396,8 @@ func _go_back() -> void:
 
 
 func _on_chosen(action: StringName) -> void:
+	if action != PauseScreen.RESUME:
+		_ui_sound(BUTTON_SOUNDS.get(action, &"clicked"))
 	match action:
 		MenuScreen.PLAY:
 			flow.go(AppFlow.State.LEVELS)

@@ -6,6 +6,8 @@ extends RefCounted
 
 const FRESH := ".tmp"
 const BACKUP := ".bak"
+## Set in any of four bytes that is not ASCII.
+const HIGH_BITS := 0x80808080
 
 
 ## `problem_with` reads the text back and says what is wrong with it, or "".
@@ -41,14 +43,29 @@ static func remove(path: String) -> void:
 
 
 ## The text, or "" if there is no such file or it is larger than `limit` bytes.
-## Anything that is not plain ASCII, which is all we write, becomes "".
 static func read(path: String, limit: int) -> String:
 	if not FileAccess.file_exists(path):
 		return ""
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > limit:
 		return ""
-	var bytes := file.get_buffer(file.get_length())
-	var text := "" if bytes.has(0) else bytes.get_string_from_ascii()
-	# Checked here, because decoding bad text would fill the log with errors.
-	return text if text.length() == bytes.size() and text.to_ascii_buffer() == bytes else ""
+	return text_of(file.get_buffer(file.get_length()))
+
+
+## Anything that is not plain ASCII, which is all we write, becomes "".
+static func text_of(bytes: PackedByteArray) -> String:
+	return bytes.get_string_from_ascii() if is_plain(bytes) else ""
+
+
+## Whether it is all ASCII text. Asked before decoding, because the engine
+## prints an error for every byte it can't decode, and that is slow too.
+static func is_plain(bytes: PackedByteArray) -> bool:
+	if bytes.has(0):
+		return false
+	# Four at a time: files may be 2 MB.
+	var padded := bytes.duplicate()
+	padded.resize(ceili(bytes.size() / 4.0) * 4)
+	for at in range(0, padded.size(), 4):
+		if padded.decode_u32(at) & HIGH_BITS != 0:
+			return false
+	return true

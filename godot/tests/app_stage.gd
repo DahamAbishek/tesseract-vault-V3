@@ -5,6 +5,7 @@ extends Stage
 ## interface the way the real window does, and gets real input events.
 
 const CANVAS := Vector2(1280, 720)
+const SOUND_TAIL_MS := 100
 
 var app: App
 var view: SubViewport
@@ -44,6 +45,9 @@ func ui_scale_of(picture_size: Vector2i) -> float:
 
 func close_app() -> void:
 	view.queue_free()
+	await frames(2)
+	# Real time, however fast the frames go: the audio thread lets go of its sounds.
+	OS.delay_msec(SOUND_TAIL_MS)
 	await frames(2)
 
 

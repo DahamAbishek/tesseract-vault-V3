@@ -170,9 +170,9 @@ func _first_seconds() -> void:
 			playing[0] = false
 		play.call()
 		while playing[0]:
-			worst = maxf(worst, await _frame())
+			worst = maxf(worst, await FrameMeter.next_frame(self))
 	print("QUALITY first %.0f s: worst frame %.1f ms; first suspicion, alarm, arrest and win: worst frame %.1f ms" % [
-			WARM_UP_SECONDS, _slowest(opening), worst])
+			WARM_UP_SECONDS, FrameMeter.slowest(opening), worst])
 
 
 func _check_budget() -> void:
@@ -200,7 +200,7 @@ func _measure_tier(tier: String) -> Array[float]:
 	gpu.sort()
 	var turning := await _sample_turns()
 	@warning_ignore("integer_division")
-	return [_mean(still), _worst_second(turning), maxf(_slowest(still), _slowest(turning)),
+	return [FrameMeter.mean(still), FrameMeter.worst_second(turning), maxf(FrameMeter.slowest(still), FrameMeter.slowest(turning)),
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / BYTES_PER_MB, gpu[gpu.size() / 2]]
 
 
@@ -228,7 +228,7 @@ func _sample_turns() -> PackedFloat64Array:
 			await frames(2)
 		main.session.play(VaultMove.rotate("y", 0, turn % 2 == 0))
 		while main.busy:
-			times.append(await _frame())
+			times.append(await FrameMeter.next_frame(self))
 	return times
 
 
@@ -236,40 +236,6 @@ func _sample(seconds: float, gpu: PackedFloat64Array = PackedFloat64Array()) -> 
 	var times := PackedFloat64Array()
 	var until := Time.get_ticks_usec() + int(seconds * 1e6)
 	while Time.get_ticks_usec() < until:
-		times.append(await _frame())
+		times.append(await FrameMeter.next_frame(self))
 		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 	return times
-
-
-## Milliseconds until the next frame, by the wall clock.
-func _frame() -> float:
-	var began := Time.get_ticks_usec()
-	await process_frame
-	return (Time.get_ticks_usec() - began) / 1000.0
-
-
-static func _slowest(times: PackedFloat64Array) -> float:
-	var sorted := times.duplicate()
-	sorted.sort()
-	return sorted[-1]
-
-
-static func _mean(times: PackedFloat64Array) -> float:
-	var total := 0.0
-	for ms in times:
-		total += ms
-	return total / times.size()
-
-
-## Fewest frames inside any one-second window.
-static func _worst_second(times: PackedFloat64Array) -> float:
-	var worst := times.size()
-	var start := 0
-	var window := 0.0
-	for end in times.size():
-		window += times[end]
-		while window >= 1000.0:
-			worst = mini(worst, end - start + 1)
-			window -= times[start]
-			start += 1
-	return worst

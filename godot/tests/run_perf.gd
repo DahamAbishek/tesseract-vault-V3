@@ -71,9 +71,7 @@ func _sample_turns() -> PackedFloat64Array:
 
 ## Milliseconds from one frame to the next, by the wall clock.
 func _sample_frame(frames: PackedFloat64Array) -> void:
-	var began := Time.get_ticks_usec()
-	await process_frame
-	frames.append((Time.get_ticks_usec() - began) / 1000.0)
+	frames.append(await FrameMeter.next_frame(self))
 	_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 	_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid())
 			+ RenderingServer.get_frame_setup_time_cpu())
@@ -83,28 +81,11 @@ func _report(what: String, frames: PackedFloat64Array) -> void:
 	print("PERF %s: median GPU %.2f ms, CPU for rendering %.2f ms" % [what, _median(_gpu), _median(_cpu)])
 	_gpu.clear()
 	_cpu.clear()
-	var total := 0.0
-	for ms in frames:
-		total += ms
 	var sorted := frames.duplicate()
 	sorted.sort()
 	check(frames.size() > 0, "%s: no frames" % what)
 	print("PERF %s: average %.2f ms, worst frame %.1f ms, 99%% under %.2f ms, worst second %d fps" % [
-		what, total / frames.size(), sorted[-1], sorted[int(sorted.size() * 0.99)], _worst_second(frames)])
-
-
-## Fewest frames inside any one-second window.
-func _worst_second(frames: PackedFloat64Array) -> int:
-	var worst := frames.size()
-	var start := 0
-	var window := 0.0
-	for end in frames.size():
-		window += frames[end]
-		while window >= 1000.0:
-			worst = mini(worst, end - start + 1)
-			window -= frames[start]
-			start += 1
-	return worst
+		what, FrameMeter.mean(frames), sorted[-1], sorted[int(sorted.size() * 0.99)], FrameMeter.worst_second(frames)])
 
 
 static func _median(values: PackedFloat64Array) -> float:

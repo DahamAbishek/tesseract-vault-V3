@@ -8,15 +8,23 @@
 | `E` / `Q` | Turn the picked layer clockwise / counter-clockwise, as it looks | yes |
 | `Space` | Wait | yes |
 | `G` | Grab the key or the gold | yes |
-| `Esc` | Pick no layer | no |
+| `0` | Pick no layer | no |
+| `Esc` | Pause. In a menu: back | no |
 | `V` | My floor only. Turning it on also glides to the nearest corner view | no |
 | `M` | Mark the floor of every watched room (a debug overlay) | no |
-| `T`, `N` / `B` | Restart, next / previous level | no |
+| `T` | Restart. Asks first once you have taken a turn | no |
+| `N` / `B` | Next / previous level. Goes on with its saved run if there is one | no |
 | Left-drag, wheel | Look around, zoom | no |
 | `Left` / `Right` | Glide to the next corner view | no |
 | `C` | Glide back to the default view | no |
 | `F1`–`F10` | Debug: switch one effect off or on (see below) | no |
-| `F11` | Debug: next quality tier | no |
+| `F11` | In a player's build: fullscreen on or off. With the debug keys on: next quality tier | no |
+
+Menus: arrows or `Tab` move the highlight, `Enter` or `Space` press, `Esc` goes back. The mouse does the same.
+
+The debug keys work in the editor, in debug builds, and in a player's build started with `-- --dev`.
+
+`scenes/main.tscn` started on its own has no menus. There `Esc` still picks no layer, and `T` restarts at once.
 
 The effects, in order: `F1` lamps, `F2` exit and player light, `F3` people and icon backing, `F4` wall profile, `F5` glow, `F6` grade, `F7` grain and vignette, `F8` haze, `F9` dust, `F10` antialiasing. Off means back to the Phase 2 value. Changing the tier switches everything on again.
 

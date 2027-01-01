@@ -6,6 +6,9 @@ extends AppStage
 const WIN := "full win, then a move after the end"
 const FUZZ_ROUNDS := 500
 const FUZZ_LIMIT_MS := 10000
+## Every so many damaged saves also go through a real file. Not all: opening a
+## file that was just written takes 10 ms here, and twice that on a busy disk.
+const FUZZ_FILE_EVERY := 10
 const FUZZ_SEED := 20270101
 ## What a save may take from the frame it happens in. High may use 10 ms a frame
 ## on average, and needs 4.
@@ -141,6 +144,8 @@ func _test_refusals() -> void:
 	_saves.discard("level-01")
 	_write(SaveStore.path_of("level-01"), _with(good, "note", "hello"))
 	check(_saves.load_run("level-01").problem == "", "an extra key does no harm")
+	for odd: Array in [["", true], ["abc", true], ["abcd\n", true], ["abc\u00e9", false], ["abcde\u00e9f", false]]:
+		check(SafeFile.is_plain((odd[0] as String).to_utf8_buffer()) == odd[1], "is_plain is wrong about '%s'" % odd[0])
 	# The session itself is just as strict, and stays as it was.
 	var session := GameSession.new()
 	session.start_level_id("level-02")
@@ -196,7 +201,7 @@ func _test_fuzz() -> void:
 	var path := SaveStore.path_of("level-04")
 	var loaded := 0
 	var began := Time.get_ticks_msec()
-	for _round in FUZZ_ROUNDS:
+	for i in FUZZ_ROUNDS:
 		var bytes := good.duplicate()
 		for _change in random.randi_range(1, 4):
 			var at := random.randi_range(0, bytes.size() - 1)
@@ -207,9 +212,11 @@ func _test_fuzz() -> void:
 					bytes.remove_at(at)
 				2:
 					bytes.insert(at, bytes[at])
-		_saves.discard("level-04")
-		_write(path, bytes)
-		var run := _saves.load_run("level-04")
+		var run := SaveStore.judged("level-04", SafeFile.text_of(bytes))
+		if i % FUZZ_FILE_EVERY == 0:
+			_saves.discard("level-04")
+			_write(path, bytes)
+			check(_saves.load_run("level-04").problem == run.problem, "the file is judged differently from its text")
 		if run.problem != "":
 			continue
 		loaded += 1

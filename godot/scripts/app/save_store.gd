@@ -100,8 +100,7 @@ func load_run(level_id: String) -> RunRecord:
 		var path := path_of(level_id) + ending
 		if not FileAccess.file_exists(path):
 			continue
-		var record := RunRecord.from_text(SafeFile.read(path, RunRecord.BIGGEST_FILE))
-		_judge(record, level_id)
+		var record := judged(level_id, SafeFile.read(path, RunRecord.BIGGEST_FILE))
 		if record.problem == "":
 			if ending != "":
 				print("Loaded the backup of %s." % level_id)
@@ -111,12 +110,15 @@ func load_run(level_id: String) -> RunRecord:
 	return first if first != null else RunRecord._refused("There is no saved run.")
 
 
-func _judge(record: RunRecord, level_id: String) -> void:
+## What this text is worth as a run of that level.
+static func judged(level_id: String, text: String) -> RunRecord:
+	var record := RunRecord.from_text(text)
 	if record.problem == "" and record.level_id != level_id:
 		record.problem = "It belongs to another level."
 	var views := record.replay()
 	if record.problem == "" and views[-1].state.status != VaultTypes.IN_PROGRESS:
 		record.problem = "The run is already over."
+	return record
 
 
 func discard(level_id: String) -> void:

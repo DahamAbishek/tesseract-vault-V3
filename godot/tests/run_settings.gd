@@ -8,10 +8,12 @@ extends AppStage
 const DEFAULTS := {
 	"window_mode": "windowed", "window_size": Vector2i.ZERO, "vsync": true, "frame_cap": 0, "ui_scale": 1.0,
 	"quality": "high", "orbit_speed": 1.0, "zoom_speed": 1.0, "reduce_motion": false, "pace": "normal",
+	"volume_master": 0.8, "volume_music": 0.6, "volume_sfx": 0.8, "volume_ui": 0.7, "volume_ambience": 0.7, "mute": false,
 }
 const OTHERS := {
 	"window_mode": "borderless", "window_size": Vector2i(1366, 768), "vsync": false, "frame_cap": 60, "ui_scale": 1.15,
 	"quality": "low", "orbit_speed": 2.0, "zoom_speed": 0.5, "reduce_motion": true, "pace": "fast",
+	"volume_master": 0.5, "volume_music": 0.0, "volume_sfx": 1.0, "volume_ui": 0.25, "volume_ambience": 0.1, "mute": true,
 }
 const SAME_PICTURE := 1.0
 
@@ -70,6 +72,7 @@ func _test_round_trip() -> void:
 func _test_checks() -> void:
 	var cases: Array[Array] = [
 		["orbit_speed", 99.0, 3.0], ["orbit_speed", -1.0, 0.25], ["orbit_speed", 2, 2.0], ["orbit_speed", NAN, 1.0],
+		["volume_sfx", 1.5, 1.0], ["volume_master", -1, 0.0], ["volume_ui", "loud", 0.7], ["mute", 1, false],
 		["orbit_speed", INF, 1.0], ["orbit_speed", "2", 1.0], ["zoom_speed", null, 1.0],
 		["quality", "flat", "high"], ["quality", "cinematic", "high"], ["quality", 3, "high"],
 		["window_mode", "upside down", "windowed"], ["window_size", Vector2i(3, 3), Vector2i.ZERO],

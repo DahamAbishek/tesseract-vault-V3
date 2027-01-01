@@ -199,7 +199,8 @@ func _handle_move(action: StringName) -> bool:
 
 func _turn_selected_layer(looks_clockwise: bool) -> void:
 	if vault_view.selected_layer == null:
-		_hud.add_events(["Pick a layer (keys 1-9) first."])
+		# Refused before it became a move, but it looks and sounds the same.
+		session.move_rejected.emit("Pick a layer (keys 1-9) first.")
 		return
 	session.play(ViewOrientation.rotate_move_for(vault_view.selected_layer, looks_clockwise, ViewOrientation.aligned_camera(orbit.control_frame())))
 

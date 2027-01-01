@@ -16,7 +16,7 @@ run/main_scene="res://scenes/app.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="TesseractVault"
-config/icon="res://icon.svg"
+config/icon="res://resources/icon.png"
 
 [autoload]
 

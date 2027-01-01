@@ -5,10 +5,19 @@ extends RefCounted
 
 const HOME := "user://"
 
+static var _instead := ""
+
+
+## For a self-test, which must leave a player's files alone.
+static func use_scratch() -> void:
+	_instead = OS.get_temp_dir().path_join("TesseractVault-selftest")
+
 
 static func path_of(file: String) -> String:
 	var base := LaunchOptions.data_dir()
-	return (HOME if base == "" else base).path_join(file)
+	if base == "":
+		base = HOME if _instead == "" else _instead
+	return base.path_join(file)
 
 
 ## Makes the folder a file goes into.

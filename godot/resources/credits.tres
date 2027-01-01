@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_hwshk")
-ledger_sha256 = "a7199f2e573b01ccc0e32861c35455678976ca9a2c81ecc8ee6b34da4207f5ba"
+ledger_sha256 = "6b0f0a2d0f6506bcb0a9aca15bf206e2210e0b453d7e453a3f3b19d74904a091"
 entries = Array[Dictionary]([{
 "author": "ambientCG",
 "kind": "Textures and light",
@@ -81,6 +81,20 @@ entries = Array[Dictionary]([{
 "licence": "CC0 1.0",
 "name": "The colour grade, a 32-step colour table",
 "path": "assets/look/vault_grade/",
+"source": "https://github.com/DahamAbishek/tesseract-vault-V3"
+}, {
+"author": "original work, made for this game by tools/make_sounds.gd",
+"kind": "Sound",
+"licence": "CC0 1.0",
+"name": "Every sound in the game",
+"path": "assets/audio/vault_sounds/",
+"source": "https://github.com/DahamAbishek/tesseract-vault-V3"
+}, {
+"author": "original work, made for this game by tools/make_icon.gd",
+"kind": "Everything else",
+"licence": "CC0 1.0",
+"name": "The game's icon",
+"path": "resources/icon.png",
 "source": "https://github.com/DahamAbishek/tesseract-vault-V3"
 }, {
 "author": "The Barlow Project Authors (Jeremy Tribby)",

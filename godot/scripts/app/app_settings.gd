@@ -31,6 +31,13 @@ var orbit_speed := 1.0
 var zoom_speed := 1.0
 var reduce_motion := false
 var pace := NORMAL
+## Shares of full volume.
+var volume_master := 0.8
+var volume_music := 0.6
+var volume_sfx := 0.8
+var volume_ui := 0.7
+var volume_ambience := 0.7
+var mute := false
 
 ## setting: [section in the file, what is allowed]. An Array lists the choices
 ## and a Vector2 is a range. Null allows any value of the right type.
@@ -46,6 +53,12 @@ const RULES: Dictionary[String, Array] = {
 	"zoom_speed": ["camera", Vector2(0.25, 3.0)],
 	"reduce_motion": ["accessibility", null],
 	"pace": ["accessibility", [FAST, BRISK, NORMAL, RELAXED]],
+	"volume_master": ["audio", Vector2(0.0, 1.0)],
+	"volume_music": ["audio", Vector2(0.0, 1.0)],
+	"volume_sfx": ["audio", Vector2(0.0, 1.0)],
+	"volume_ui": ["audio", Vector2(0.0, 1.0)],
+	"volume_ambience": ["audio", Vector2(0.0, 1.0)],
+	"mute": ["audio", null],
 }
 
 
@@ -120,8 +133,7 @@ static func _read(path: String) -> String:
 		print("The settings file is refused, so the defaults are used: ", path)
 		return ""
 	var bytes := file.get_buffer(file.get_length())
-	# Bytes that are not text would only make the engine complain.
-	if bytes.has(0) or bytes.get_string_from_ascii().to_ascii_buffer() != bytes:
+	if not SafeFile.is_plain(bytes):
 		print("The settings file is not text, so the defaults are used: ", path)
 		return ""
 	var text := bytes.get_string_from_ascii()

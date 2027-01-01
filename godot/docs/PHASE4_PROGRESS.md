@@ -7,8 +7,8 @@
 | M1 App shell, theme, HUD | done |
 | M2 Menus, settings, credits | done |
 | M3 Saves, scores, level select | done |
-| M4 Audio | next |
-| M5 Windows export, release check, documents | |
+| M4 Audio | done. Nobody has listened to it |
+| M5 Windows export, release check, documents | next |
 
 **Open problems**
 

@@ -24,6 +24,7 @@ var window_sizes: Array[Vector2i] = []
 var _controls: Dictionary[String, Control] = {}
 var _values: Dictionary[String, Label] = {}
 var _main: Control
+var _box: ScrollBox
 var _question: Control
 var _countdown: Label
 var _keep: Button
@@ -37,12 +38,12 @@ func _init() -> void:
 	_add_shade()
 	var page := _add_dialog("Settings")
 	_main = frame_of(page)
-	var box := ScrollBox.new()
+	_box = ScrollBox.new()
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 40)
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(columns)
-	page.add_child(box)
+	_box.add_child(columns)
+	page.add_child(_box)
 	for groups in _groups():
 		columns.add_child(_column(groups))
 	page.add_child(HSeparator.new())
@@ -71,8 +72,13 @@ func _groups() -> Array[Array]:
 			["ui_scale", "Interface size", [[1.0, "100%"], [1.15, "115%"], [1.3, "130%"]]],
 		]],
 		["Quality", [["quality", "Quality", _tiers()]]],
-	], [
 		["Camera", [["orbit_speed", "Turning speed"], ["zoom_speed", "Zoom speed"]]],
+	], [
+		# No row for music: there is none yet, and a slider that does nothing would be a lie.
+		["Sound", [
+			["volume_master", "Everything"], ["volume_sfx", "Effects"], ["volume_ui", "Interface"],
+			["volume_ambience", "Background"], ["mute", "Mute", ON_OFF],
+		]],
 		["Comfort", [
 			["reduce_motion", "Reduce motion", ON_OFF],
 			["pace", "Pace of a turn", [[AppSettings.FAST, "Fast"], [AppSettings.BRISK, "Brisk"],
@@ -154,6 +160,8 @@ func _show_share(setting: String, value: float) -> void:
 # --- showing -----------------------------------------------------------------------------------------
 
 func _refresh() -> void:
+	# Not halfway down, where it was left the last time.
+	_box.scroll_vertical = 0
 	_show_question(false)
 	(_controls["window_size"] as Chooser).choices = _size_choices()
 	(_controls["window_size"] as Chooser).disabled = settings.window_mode != AppSettings.WINDOWED

@@ -8,6 +8,11 @@ signal level_picked(level_id: String, resume: bool)
 
 const BACK := ControlsScreen.BACK
 const LEAVE := &"leave_it"
+## Announced for their sound only. What they do goes through level_picked.
+const PICKED := &"level_picked"
+const ASKED := &"level_asked"
+const RESUME := &"resume_run"
+const START_OVER := &"start_over"
 
 ## Set by App before the screen opens: level id to {best, turns, problem}.
 var progress: Dictionary[String, Dictionary] = {}
@@ -48,9 +53,9 @@ func _build_question() -> void:
 	_text = make_label("")
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_text)
-	_resume = _add_button(column, "Resume", &"resume_run")
+	_resume = _add_button(column, "Resume", RESUME)
 	_resume.pressed.connect(func() -> void: level_picked.emit(_asked, true))
-	_restart = _add_button(column, "Start over", &"start_over")
+	_restart = _add_button(column, "Start over", START_OVER)
 	_restart.pressed.connect(func() -> void: level_picked.emit(_asked, false))
 	_add_button(column, "Leave it", LEAVE).pressed.connect(go_back)
 
@@ -66,8 +71,10 @@ func _refresh() -> void:
 
 func _on_card(level_id: String) -> void:
 	if progress[level_id]["turns"] > 0 or progress[level_id]["problem"] != "":
+		chosen.emit(ASKED)
 		ask(level_id)
 	else:
+		chosen.emit(PICKED)
 		level_picked.emit(level_id, false)
 
 

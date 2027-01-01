@@ -145,3 +145,22 @@ Switching tiers in the menu against starting at that tier differs by 0.011, 0.00
     UI RESULT: 635 checks, 0 failures      (flow, with Continue after closing the app)
 
 **One test was changed after it failed.** The fuzz pass took 11.3 s on a busy machine, over its limit of 10 s. Nearly all of that was opening files that had just been written, 10 ms each and more under load. Now all 500 damaged saves go through the same loading code in memory, and every tenth also through a real file, where both must agree. The limit is still 10 s.
+
+## M4: audio
+
+**Nothing was listened to.** I cannot hear. What is checked is which cue plays when, and that each file has a sane length and level. **Please spend ten minutes with `scenes/dev/sound_test.tscn`** (open it in the editor, F6). The table of cues is in `docs/AUDIO.md`.
+
+- **21 cues and a room tone**, 2 MB, all computed by `tools/make_sounds.gd`. I looked at Kenney's packs (their pages do say CC0) but used none: one family of synthesised sounds was simpler than mixing two sources I cannot compare by ear.
+- **No music**, and no slider for it. The bus and the setting exist.
+- **Sound follows the picture.** A step is heard when the walk begins, after the turn on the spot; the arrest when the hand falls.
+- **Every event is in one table.** The test reads the rules' source for sentences and the app's for announced events, and fails on any the table does not know.
+- **The expected sequences** for a win, a suspicion and an arrest were worked out from the golden files and the Python rules, not from the game. The game matched on the first run.
+
+`run_ui` found that the settings, once longer than the window at 130%, opened halfway down where they were last left. They now open at the top.
+
+    AUDIO RESULT: 1044 checks, 0 failures
+    planted (the key's event missing from the table): AUDIO RESULT: 1042 checks, 3 failures
+    SETTINGS RESULT: 274 checks, 0 failures
+    UI RESULT: 168104 checks, 0 failures  (screens)
+
+**What the pictures show** (`docs/screens/p4/m4/`): only Settings changed. Camera moved to the left column, Sound is at the top right. The left column is now full.
