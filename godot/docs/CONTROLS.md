@@ -10,6 +10,7 @@
 | `G` | Grab the key or the gold | yes |
 | `Esc` | Pick no layer | no |
 | `V` | My floor only. Turning it on also glides to the nearest corner view | no |
+| `M` | Mark the floor of every watched room (a debug overlay) | no |
 | `T`, `N` / `B` | Restart, next / previous level | no |
 | Left-drag, wheel | Look around, zoom | no |
 | `Left` / `Right` | Glide to the next corner view | no |

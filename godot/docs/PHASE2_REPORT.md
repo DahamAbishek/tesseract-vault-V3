@@ -107,3 +107,69 @@ Planted bugs: the catcher stands idle, 29 failures. A wrong jog speed, 3 failure
 The assets folder is 53 MB, of which 40 MB is the packs' own `.glb` files.
 
 **Edits to Phase 1's tests:** none.
+
+## M4: guard feedback and performance
+
+- **Vision beams.** Each guard's beam is a shape built from that guard's `guard_sight` cells, and it stops at walls. The test reads the lit cells back from the shape's vertices and compares them with the golden files. Beams fade out while guards or rooms move, because they would sweep through walls.
+- **State cues.** A new alarm flashes the rim light and pops the icon (0.6 s). Calming down shrinks the old icon away, grows the ring and cools the colour (1.1 s). Nothing moves the person.
+- **Rim light** gets stronger with each state.
+- Phase 1's floor marks are still there, off by default, on `M`.
+
+Planted bugs: beams always two rooms long, 1198 failures. A cue that moves the person, 20 failures.
+
+**What the pictures show** (`docs/screens/m4/`). Who is watching what is now the first thing you see, and a suspicious guard's orange beam lands visibly on the player. An unaware guard facing a closed wall shows only a small stub, so it is easy to forget that they also watch their own room. The unaware beams are faint on purpose. After a loss the catcher's beam is off, since they have left their post.
+
+### Speed
+
+1920x1080, vsync off, level 4, RTX 5050 Laptop GPU, D3D12. "Turning" is 14 turns with the guards walking.
+
+| | Budget (P8) | M0 | Now |
+| --- | --- | --- | --- |
+| Average frame, standing still | 6 ms or less | 1.17 ms | 2.11 ms |
+| Worst second while turning | 90 fps or more | 857 fps | 468 fps |
+| Worst frame after the first 3 s | 25 ms or less | 4.9 ms | 5.7 ms |
+| Draw calls | | 133 | 533 |
+| Video memory | 2 GB or less | 317 MB | 468 MB |
+
+Everything is well inside the budget, so nothing was cut or optimised further.
+
+## Final test output
+
+    PARITY RESULT: 2904 checks, 0 failures
+    UNIT RESULT: 182 checks, 0 failures
+    SMOKE RESULT: 1675 checks, 0 failures
+    PLAY RESULT: 62 checks, 0 failures
+    ORBIT RESULT: 1045 checks, 0 failures
+    KIT RESULT: 16874 checks, 0 failures
+    ASSETS RESULT: 184 checks, 0 failures
+    ANIM RESULT: 2904 checks, 0 failures
+    VISION RESULT: 3198 checks, 0 failures
+
+`run_play.gd` won and lost level 1 with real key presses, and no beat ended in a snap. A normal start logs no errors or warnings and shows `NVIDIA GeForce RTX 5050 Laptop GPU`.
+
+`run_play.gd` is the only Phase 1 test that was edited (see M1).
+
+## What was wrong in the prompt
+
+1. `V` is not a camera view (see M0).
+2. The nearest of 24 axis-aligned views is a tie at the default view (see M0).
+3. The goldens are in `tests/golden/` (see M0).
+4. "Set the walk clip's speed so feet do not skate" can't be done with a walk at Phase 1's beat lengths. People jog.
+5. The character pack names no "Regular" proportion. It has one build.
+6. The first animation library holds 43 clips, not 45.
+
+## Questions for you
+
+1. **The exit marker.** It still hangs at the fixed exit face, even when the room there shows a solid wall on that side. Its place is decided in one function, `VaultView._exit_transform`. Should it stay fixed, or should the rules say something about that face?
+2. **Should rooms be recognisable after a turn?** All 27 look alike, so it is hard to follow one.
+   - Numbers are exact, but they add text to a busy picture and turn upside down.
+   - Trim colours are quick to follow, but 27 can't be told apart, and colour is reserved for meaning.
+   - A third way is a few muted trim patterns, for example one per starting floor.
+3. **More realistic characters.** The cheapest step is real clothes on this same skeleton (CC0 or made for us), which keeps every clip. MakeHuman bodies would need rigging and retargeting. At 50 pixels tall, clothes and silhouette matter far more than faces.
+4. **Longer beats?** Steps of 0.36 s rule out walking. About 0.9 s would allow a brisk one, but every turn would take longer.
+
+## Ideas not done
+
+- Labels for "LOCKED" and "GOLD" overlap in the same room.
+- Close zoom runs under the HUD.
+- A real torch in the hand of a suspicious guard would explain the pose.

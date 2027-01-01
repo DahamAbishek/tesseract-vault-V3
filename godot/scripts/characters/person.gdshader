@@ -14,6 +14,7 @@ uniform bool has_clothes = false;
 
 // The colour of the person's state, as light along their outline.
 instance uniform vec4 rim : source_color = vec4(0.0);
+instance uniform float rim_strength = 0.0;
 
 void fragment() {
 	float covered = has_clothes ? COLOR.a : 0.0;
@@ -25,6 +26,6 @@ void fragment() {
 	ROUGHNESS = mix(texture(roughness_map, UV).g, 0.85, covered);
 	SPECULAR = 0.3;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
-	EMISSION = rim.rgb * rim.a * edge;
+	EMISSION = rim.rgb * rim_strength * edge;
 	ALPHA = 1.0;
 }

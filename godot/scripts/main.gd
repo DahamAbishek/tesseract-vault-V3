@@ -22,6 +22,7 @@ const RESTART := KEY_T
 const NEXT_LEVEL := KEY_N
 const PREVIOUS_LEVEL := KEY_B
 const DEFAULT_VIEW := KEY_C
+const SIGHT_MARKS := KEY_M
 const NEXT_CORNER := KEY_RIGHT
 const PREVIOUS_CORNER := KEY_LEFT
 
@@ -105,6 +106,8 @@ func _handle_key(code: Key) -> bool:
 			vault_view.toggle_floor_only()
 			if vault_view.floor_only:
 				orbit.snap_to_corner()
+		SIGHT_MARKS:
+			vault_view.show_marks = not vault_view.show_marks
 		DEFAULT_VIEW:
 			orbit.snap_home()
 		NEXT_CORNER:

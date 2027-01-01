@@ -15,6 +15,8 @@ const DEV_SCENES: Dictionary[String, String] = {
 	"lineup": "res://scenes/dev/kit_lineup.tscn",
 	"characters": "res://scenes/dev/character_sheet.tscn",
 }
+## Long enough for cross-fades, beams and state cues to finish.
+const SETTLE := 0.8
 const ORBIT_YAWS := 8
 const ORBIT_PITCHES: Array[float] = [20.0, 50.0]
 ## name: [level, yaw, pitch, distance]. Zero distance means the default one.
@@ -84,7 +86,7 @@ func _shoot_moments() -> void:
 	_main.session.start_level(0)
 	_main.session.play(VaultMove.rotate("y", 2, false))
 	await create_timer(0.3).timeout
-	await _shoot("mid_turn")
+	await _shoot("mid_turn", 0.0)
 	await _until_idle()
 	await _play_golden("suspicious guard calms down", VaultTypes.SUSPICIOUS)
 	await _shoot("suspicious")
@@ -117,9 +119,8 @@ func _look(yaw: float, pitch: float, distance: float) -> void:
 	_main._apply_orbit()
 
 
-func _shoot(shot: String) -> void:
-	await process_frame
-	await process_frame
+func _shoot(shot: String, settle: float = SETTLE) -> void:
+	await create_timer(settle).timeout
 	await RenderingServer.frame_post_draw
 	var path := ProjectSettings.globalize_path("%s%s/%s.jpg" % [SCREENS, _folder, shot])
 	check(root.get_texture().get_image().save_jpg(path, JPG_QUALITY) == OK, "saved %s" % shot)

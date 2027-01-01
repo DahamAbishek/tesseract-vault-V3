@@ -11,7 +11,7 @@ const KEYS_HELP := """W A S D R F  step (see the arrows)
 E  turn it clockwise
 Q  turn it counter-clockwise
 Space  wait     G  grab
-V  my floor only
+V  my floor only   M  watched rooms
 T  restart
 N / B  next / previous level
 Drag  look around   Wheel  zoom

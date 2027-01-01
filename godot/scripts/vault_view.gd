@@ -40,6 +40,11 @@ var floor_only := false:
 	set(value):
 		floor_only = value
 		_refresh_fade(false)
+## Phase 1's floor marks for guard_sight, now a debug overlay.
+var show_marks := false:
+	set(value):
+		show_marks = value
+		_marks.visible = show_marks and not _turning
 ## 0..1 through the arrest. For tests that want to catch it midway.
 var arrest_progress := 0.0
 var selected_layer: Layer:
@@ -58,6 +63,7 @@ var _sight: Dictionary[String, Array] = {}
 var _rooms: Dictionary[Vector3i, RoomView] = {}
 var _player: FigureView
 var _guards: Array[FigureView] = []
+var _cones: Array[VisionCone] = []
 var _gold: Node3D
 var _key: Node3D
 var _exit := Node3D.new()
@@ -118,24 +124,29 @@ func show_view(view: GameView) -> void:
 	_doorways = view.open_doorways
 	_sight = view.guard_sight
 	_show_state(view.state)
+	# Only here: between two beats, the sight already belongs to the next state.
+	_refresh_cones()
 
 
 func _build(state: VaultState) -> void:
-	for old: Node in _rooms.values() + _guards + _connectors.values():
+	for old: Node in _rooms.values() + _guards + _cones + _connectors.values():
 		old.queue_free()
 	_rooms.clear()
 	_connectors.clear()
 	_guards.clear()
+	_cones.clear()
 	for key in state.rooms:
 		var room_view := RoomView.new()
 		add_child(room_view)
 		_rooms[VaultTypes.key_to_coord(key)] = room_view
 	for guard in state.guards:
-		var figure := FigureView.new(CharacterLook.guard(_guards.size()),
-				Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
+		var figure := FigureView.for_guard(_guards.size(), guard.detection)
 		add_child(figure)
 		figure.model.shift_phase(_guards.size() * IDLE_SHIFT)
 		_guards.append(figure)
+		var cone := VisionCone.new()
+		add_child(cone)
+		_cones.append(cone)
 	for old in _exit.get_children():
 		old.queue_free()
 	_build_exit(state)
@@ -175,7 +186,7 @@ func _show_state(state: VaultState) -> void:
 		var holds := _arrested and i == catcher_index(state)
 		_guards[i].set_reach(1.0 if holds else 0.0, _reach_yaw())
 		_guards[i].play(CharacterMotion.guard_at_rest(guard.detection, holds))
-		_guards[i].set_look(Palette.STATE[guard.detection], Shapes.state_icon(guard.detection))
+		_guards[i].show_detection(guard.detection, not instant)
 		_guards[i].set_icon_scale(1.0)
 	_show_item(_gold, _gold_cell(state))
 	_show_item(_key, _key_cell(state))
@@ -319,6 +330,23 @@ func _is_usable(a: Vector3i, b: Vector3i) -> bool:
 	return VaultMatrix.direction_between(here, b if here == a else a) in _legal_steps
 
 
+## Straight from guard_sight. Whoever holds the player has left their post, so
+## their beam goes dark.
+func _refresh_cones() -> void:
+	for i in _cones.size():
+		var guard := _state.guards[i]
+		_cones[i].show_sight(guard.position, guard.facing, _sight.get(guard.guard_id, []), guard.detection)
+		_cones[i].wanted = not _is_faded(guard.position) and not (_arrested and i == catcher_index(_state))
+		if instant:
+			_cones[i].finish_fade()
+
+
+## The cells each guard's beam lights, from its shape. For tests.
+func lit_cells(i: int) -> Array[Vector3i]:
+	return _cones[i].lit_cells()
+
+
+## A debug overlay (`show_marks`): every watched room, marked on its floor.
 ## The most alarmed guard who can see a room decides the colour of its mark.
 func _refresh_marks() -> void:
 	for old in _marks.get_children():
@@ -353,11 +381,12 @@ func _refresh_fade(turning: bool) -> void:
 		if connector != null:
 			var faded := _is_faded(pair[0]) and _is_faded(pair[1]) and not turning
 			connector.fade = OTHER_FLOOR_FADE if faded else 1.0
-	_marks.visible = not turning
+	_marks.visible = show_marks and not turning
 
 
 func toggle_floor_only() -> void:
 	floor_only = not floor_only
+	_refresh_cones()
 	_refresh_marks()
 
 
@@ -400,6 +429,9 @@ func _guards_moved(before: VaultState, after: VaultState) -> bool:
 
 
 func _play_beat(beat: Beat, target: VaultState, view: GameView, move: VaultMove = null) -> void:
+	# A beam would sweep through walls while its guard moves.
+	for cone in _cones:
+		cone.wanted = cone.wanted and beat in [Beat.STEP, Beat.GRAB]
 	if beat == Beat.ROTATE:
 		_turning = true
 		_refresh_fade(true)

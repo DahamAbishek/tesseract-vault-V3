@@ -59,9 +59,10 @@ func shift_phase(seconds: float) -> void:
 	_animation.advance(seconds)
 
 
-func set_rim(color: Color) -> void:
+func set_rim(color: Color, strength: float) -> void:
 	for mesh in _tinted:
 		mesh.set_instance_shader_parameter("rim", color)
+		mesh.set_instance_shader_parameter("rim_strength", strength)
 
 
 func _process(delta: float) -> void:
