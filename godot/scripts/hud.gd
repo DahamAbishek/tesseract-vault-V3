@@ -6,16 +6,17 @@ const EVENTS_SHOWN := 3
 const MARGIN := 20
 const PANEL_WIDTH := 300.0
 const MESSAGE_WIDTH := 560.0
-const KEYS_HELP := """W  up-right     D  down-right
-S  down-left    A  up-left
-R  climb        F  go down
+const KEYS_HELP := """W A S D R F  step (see the arrows)
 1-9  pick a layer (Esc: none)
 E  turn it clockwise
 Q  turn it counter-clockwise
 Space  wait     G  grab
 V  my floor only
 T  restart
-N / B  next / previous level"""
+N / B  next / previous level
+Drag  look around   Wheel  zoom
+Left / Right  next corner
+C  default view"""
 
 var _status := Label.new()
 var _layer := Label.new()
@@ -23,6 +24,7 @@ var _log := Label.new()
 var _message := Label.new()
 var _message_panel: PanelContainer
 var _events: Array[String] = []
+var _gizmo := AxisGizmo.new()
 
 
 func _init() -> void:
@@ -34,6 +36,7 @@ func _init() -> void:
 	_message_panel = _add_panel(Control.PRESET_CENTER_BOTTOM, [_message], MESSAGE_WIDTH)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.add_theme_font_size_override("font_size", 24)
+	_add_panel(Control.PRESET_BOTTOM_RIGHT, [_gizmo], 0.0)
 	show_layer(null)
 
 
@@ -45,6 +48,8 @@ func _add_panel(preset: Control.LayoutPreset, contents: Array[Control], width: f
 			(control as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(control)
 	panel.custom_minimum_size.x = width
+	# Dragging must work from anywhere on screen.
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(column)
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, MARGIN)
@@ -84,6 +89,10 @@ func _cover(state: VaultState) -> String:
 		if guard.detection == VaultTypes.SUSPICIOUS:
 			return "A guard sees you! Get out of sight."
 	return "Hidden: no guard sees you."
+
+
+func show_view(camera_basis: Basis, frame: Basis) -> void:
+	_gizmo.show_view(camera_basis, frame)
 
 
 func show_layer(layer: Layer) -> void:

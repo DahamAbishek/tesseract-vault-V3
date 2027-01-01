@@ -65,3 +65,22 @@ const HOLDING_YAW := HELD_YAW + 1.0
 ## Same framing as the web build: on the (1,1,1) diagonal, 45 degree lens.
 const CAMERA_POSITION := Vector3(20.0, 20.0, 20.0)
 const CAMERA_FOV := 45.0
+
+# The same default view as an orbit pose.
+const ORBIT_YAW := PI / 4.0
+## atan(1 / sqrt(2)): the height of a cube's corner seen from its centre.
+const ORBIT_PITCH := 0.6154797086703874
+const ORBIT_DISTANCE := 34.64101615137755
+## Short of straight up or down, where "up" on screen has no meaning.
+const ORBIT_PITCH_LIMIT := PI * 80.0 / 180.0
+## Corner of the vault's outermost room: (pitch + half a room) * sqrt(3).
+const VAULT_RADIUS := (ROOM_PITCH + ROOM_SIZE / 2.0) * 1.7320508075688772
+## Keeps the camera, and its near plane, out of the vault from every side.
+const ORBIT_MIN_DISTANCE := VAULT_RADIUS + 2.0
+const ORBIT_MAX_DISTANCE := 60.0
+## Distance ratio per wheel notch.
+const ORBIT_ZOOM_STEP := 0.9
+## Radians per pixel dragged.
+const ORBIT_DRAG_SPEED := 0.006
+## Spring rate of the smoothing, per second. Settles in about half a second.
+const ORBIT_STIFFNESS := 14.0

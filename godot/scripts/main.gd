@@ -21,10 +21,14 @@ const CLEAR_LAYER := KEY_ESCAPE
 const RESTART := KEY_T
 const NEXT_LEVEL := KEY_N
 const PREVIOUS_LEVEL := KEY_B
+const DEFAULT_VIEW := KEY_C
+const NEXT_CORNER := KEY_RIGHT
+const PREVIOUS_CORNER := KEY_LEFT
 
 var session := GameSession.new()
 var vault_view := VaultView.new()
 var camera := Camera3D.new()
+var orbit := OrbitRig.new()
 ## A turn is still playing. Input is ignored until it has finished.
 var busy := false
 
@@ -44,7 +48,7 @@ func _ready() -> void:
 func _add_camera_and_light() -> void:
 	camera.fov = Layout.CAMERA_FOV
 	add_child(camera)
-	camera.look_at_from_position(Layout.CAMERA_POSITION, Vector3.ZERO)
+	_apply_orbit()
 
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -63,7 +67,32 @@ func _add_camera_and_light() -> void:
 	sun.look_at_from_position(Vector3(4.0, 10.0, 7.0), Vector3.ZERO)
 
 
+func _process(delta: float) -> void:
+	if not orbit.is_settled():
+		orbit.step(delta)
+		_apply_orbit()
+
+
+func _apply_orbit() -> void:
+	camera.transform = orbit.camera_transform()
+	_hud.show_view(camera.basis, orbit.control_frame())
+
+
 # --- input ------------------------------------------------------------------------------
+
+## Looking around costs nothing, so it works during a turn too.
+func _unhandled_input(event: InputEvent) -> void:
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		# The vault follows the hand: dragging right turns it right.
+		orbit.orbit(-motion.relative.x * Layout.ORBIT_DRAG_SPEED, motion.relative.y * Layout.ORBIT_DRAG_SPEED)
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed:
+		if button.button_index == MOUSE_BUTTON_WHEEL_UP:
+			orbit.zoom(1.0)
+		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			orbit.zoom(-1.0)
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
@@ -85,6 +114,14 @@ func _handle_key(code: Key) -> bool:
 			session.start_level(session.level_number - 1)
 		FLOOR_ONLY:
 			vault_view.toggle_floor_only()
+			if vault_view.floor_only:
+				orbit.snap_to_corner()
+		DEFAULT_VIEW:
+			orbit.snap_home()
+		NEXT_CORNER:
+			orbit.snap_to_corner(1)
+		PREVIOUS_CORNER:
+			orbit.snap_to_corner(-1)
 		CLEAR_LAYER:
 			_select_layer(null)
 		_:
@@ -99,7 +136,7 @@ func _handle_move_key(code: Key) -> bool:
 	if number > 0:
 		_select_layer(Layer.from_number(number))
 	elif STEP_KEYS.has(code):
-		session.play(VaultMove.step(ViewOrientation.SLOT_DIRECTION[STEP_KEYS[code]]))
+		session.play(VaultMove.step(ViewOrientation.direction_for(STEP_KEYS[code], orbit.control_frame())))
 	elif code == WAIT:
 		session.play(VaultMove.wait())
 	elif code == GRAB:
@@ -124,7 +161,7 @@ func _turn_selected_layer(looks_clockwise: bool) -> void:
 	if vault_view.selected_layer == null:
 		_hud.add_events(["Pick a layer (keys 1-9) first."])
 		return
-	session.play(ViewOrientation.rotate_move_for(vault_view.selected_layer, looks_clockwise, camera.position))
+	session.play(ViewOrientation.rotate_move_for(vault_view.selected_layer, looks_clockwise, ViewOrientation.aligned_camera(orbit.control_frame())))
 
 
 func _select_layer(layer: Layer) -> void:

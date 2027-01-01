@@ -22,7 +22,8 @@ void vertex() {
 	// The vault is centred on the world origin.
 	float toward_camera = dot(outward, normalize(CAMERA_POSITION_WORLD));
 	floorness = smoothstep(0.5, 1.0, -outward.y);
-	opacity = mix(mix(back_opacity, front_opacity, smoothstep(-0.3, 0.3, toward_camera)), floor_opacity, floorness);
+	// A floor is only solid from above. Seen from below it is a front wall.
+	opacity = mix(mix(back_opacity, floor_opacity, floorness), front_opacity, smoothstep(-0.3, 0.3, toward_camera));
 }
 
 void fragment() {

@@ -1,11 +1,11 @@
 extends "res://tests/test_runner.gd"
 ## Plays level 1 in a real window with real key presses, to a win and then to
-## a loss, and saves screenshots to docs/screens/. Every state is compared with
+## a loss, and saves screenshots to docs/screens/play/. Every state is compared with
 ## the Python golden. Needs a screen, so no --headless:
 ##
 ##   godot --path godot -s res://tests/run_play.gd
 
-const SCREENS := "res://docs/screens/"
+const SCREENS := "res://docs/screens/play/"
 const GOLDEN := "res://tests/golden/level-01.json"
 ## Halfway through the 0.6 s rotate beat.
 const MID_TURN_SECONDS := 0.3
@@ -50,6 +50,7 @@ func run() -> void:
 	await _press(KEY_V)
 	await _press(KEY_N)
 	check(_main.session.level_number == 1, "N goes to the next level")
+	await _check_mouse()
 	for _level in 2:
 		await _press(KEY_N)
 	await _shoot("07_level_4")
@@ -64,6 +65,28 @@ func _shoot_arrest() -> void:
 	while _main.vault_view.arrest_progress < 0.5:
 		await process_frame
 	await _shoot("04b_guard_walks_over")
+
+
+## Real mouse events: a drag turns the view a quarter, and D then follows it.
+func _check_mouse() -> void:
+	var quarter := PI / 2.0 / Layout.ORBIT_DRAG_SPEED
+	for _i in 10:
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.relative = Vector2(-quarter / 10.0, 0.0)
+		Input.parse_input_event(motion)
+	await _wait(1.0)
+	check(absf(_main.orbit.yaw - Layout.ORBIT_YAW - PI / 2.0) < 0.001, "the drag went to yaw %f" % _main.orbit.yaw)
+	check(ViewOrientation.direction_for(ViewOrientation.DOWN_RIGHT, _main.orbit.control_frame()) == "-z", "D follows the view")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	await _wait(1.0)
+	check(_main.orbit.distance < Layout.ORBIT_DISTANCE, "the wheel zooms in")
+	await _press(Main.DEFAULT_VIEW)
+	await _wait(1.5)
+	check(_main.camera.position.distance_to(Layout.CAMERA_POSITION) < 0.001, "C comes back to the default view")
 
 
 func _on_beat_ended(target: VaultState) -> void:
