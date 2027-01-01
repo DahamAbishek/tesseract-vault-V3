@@ -18,15 +18,15 @@ const ROOMS := 27
 ## What must be active, read back from the engine and not from the preset.
 const EXPECTED: Dictionary[String, Dictionary] = {
 	"flat": {"msaa": Viewport.MSAA_4X, "scale": 1.0, "glow": false, "grade": false, "key shadows": true,
-			"lamps": 0, "dust": 0, "grain": false, "vignette": false, "haze": false, "halos": false},
+			"lamps": 0, "dust": 0, "grain": false, "vignette": false, "haze": false, "volumetric": false, "halos": false},
 	"low": {"msaa": Viewport.MSAA_2X, "scale": 1.0, "glow": false, "grade": true, "key shadows": false,
-			"lamps": ROOMS, "dust": 0, "grain": false, "vignette": true, "haze": true, "halos": true},
+			"lamps": ROOMS, "dust": 0, "grain": false, "vignette": true, "haze": true, "volumetric": false, "halos": true},
 	"medium": {"msaa": Viewport.MSAA_4X, "scale": 1.0, "glow": true, "grade": true, "key shadows": true,
-			"lamps": ROOMS, "dust": 0, "grain": false, "vignette": true, "haze": true, "halos": true},
+			"lamps": ROOMS, "dust": 0, "grain": false, "vignette": true, "haze": true, "volumetric": false, "halos": true},
 	"high": {"msaa": Viewport.MSAA_4X, "scale": 1.0, "glow": true, "grade": true, "key shadows": true,
-			"lamps": ROOMS, "dust": ROOMS, "grain": true, "vignette": true, "haze": true, "halos": true},
+			"lamps": ROOMS, "dust": ROOMS, "grain": true, "vignette": true, "haze": true, "volumetric": false, "halos": true},
 	"cinematic": {"msaa": Viewport.MSAA_8X, "scale": 1.5, "glow": true, "grade": true, "key shadows": true,
-			"lamps": ROOMS, "dust": ROOMS, "grain": true, "vignette": true, "haze": true, "halos": true},
+			"lamps": ROOMS, "dust": ROOMS, "grain": true, "vignette": true, "haze": true, "volumetric": false, "halos": true},
 }
 
 ## tier: [average ms standing still, fps in the worst second of turning, worst frame in ms, video memory in MB].
@@ -76,6 +76,12 @@ func _check_tiers() -> void:
 		main.quality.set_tier(tier)
 		await frames(SETTLE_FRAMES)
 		_check_settings(tier)
+	# Haze is for pictures: Cinematic, and only when asked for.
+	main.quality.haze = true
+	for tier: String in tiers:
+		main.quality.set_tier(tier)
+		check(main.lighting.environment.volumetric_fog_enabled == (tier == "cinematic"), "picture haze in %s" % tier)
+	main.quality.haze = false
 	# Also after the rooms are built anew and after a turn.
 	main.quality.set_tier("high")
 	main.session.start_level(3)
@@ -114,6 +120,7 @@ func _active() -> Dictionary[String, Variant]:
 		"grain": film.visible and film._material.get_shader_parameter("grain") > 0.0,
 		"vignette": film.visible and film._material.get_shader_parameter("vignette") > 0.0,
 		"haze": KitMaterials.trim().get_shader_parameter("haze") > 0.0,
+		"volumetric": world.volumetric_fog_enabled,
 		"halos": main.vault_view.people().all(func(person: FigureView) -> bool: return person.halo.visible),
 	}
 

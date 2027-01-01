@@ -48,6 +48,8 @@ static func _draw_over_panels(material: StandardMaterial3D, order: int) -> void:
 	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS if material.albedo_color.a == 1.0 \
 			else BaseMaterial3D.DEPTH_DRAW_DISABLED
 	material.render_priority = order
+	# What carries meaning is never hazed (only Cinematic has real haze).
+	material.disable_fog = true
 
 
 ## Faces the camera and draws on top of everything, so a state is never hidden.

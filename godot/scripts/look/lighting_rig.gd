@@ -23,6 +23,8 @@ const GRADE := preload("res://assets/look/vault_grade/vault_grade.png")
 const EXIT_GLOW_DROP := 1.1
 const EXIT_GLOW_REACH := 2.8
 const PLAYER_FILL_REACH := 2.4
+## How far from the camera haze is worked out. Past the vault at the default view.
+const HAZE_LENGTH := 64.0
 ## In front of the chest and a little above, in the player's own space.
 const PLAYER_FILL_AT := Vector3(0.0, 1.9, 1.2)
 
@@ -93,9 +95,21 @@ func _finish_picture() -> void:
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	environment.adjustment_enabled = preset.grade
 	environment.adjustment_color_correction = GRADE if preset.grade else null
+	_set_volumetric(preset.volumetric)
 	var viewport := get_viewport()
 	viewport.msaa_3d = preset.msaa
 	viewport.scaling_3d_scale = preset.render_scale
+
+
+## Each room holds its own haze (RoomView.set_haze). This only switches it on.
+func _set_volumetric(density: float) -> void:
+	environment.volumetric_fog_enabled = density > 0.0
+	# The air outside the rooms is clear, so the black around the vault stays.
+	environment.volumetric_fog_density = 0.0
+	environment.volumetric_fog_length = HAZE_LENGTH
+	# It would smear turning rooms and depend on earlier frames.
+	environment.volumetric_fog_temporal_reprojection_enabled = false
+	environment.volumetric_fog_ambient_inject = 0.0
 
 
 func _process(delta: float) -> void:
@@ -107,6 +121,7 @@ func _process(delta: float) -> void:
 func _light_rooms() -> void:
 	for room: RoomView in _vault.rooms().values():
 		room.set_dust(preset.dust)
+		room.set_haze(preset.volumetric)
 		room.set_lamp(preset.lamps, preset.lamp_energy, preset.tube_energy)
 	for person in _vault.people():
 		person.set_look(preset)

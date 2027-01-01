@@ -1,7 +1,7 @@
 shader_type spatial;
 // A soft dark patch behind a person or a treasure, so they stand out from a
 // lit room without having to glow themselves. Gone when seen from close by.
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float strength = 0.0;
 // From here to there, in metres from the camera, it fades in.

@@ -24,11 +24,11 @@ const FALLOFF := 1.1
 const TUBE_EDGE := 1.74
 const TUBE_LENGTH := 2.4
 const TUBE_WIDTH := 0.09
-## Work lights and daylight tubes. Muted: strong colour is kept for meaning.
-const WARM := Color("#ffc890")
-const COOL := Color("#cfe0f2")
-## One room in this many has a cool tube.
-const COOL_EVERY := 4
+## One colour per starting floor, bottom to top: sodium, bulb and daylight. It
+## stays with the room, like the painted marks (Palette.ROOM_MARK), so a room
+## that has moved to another floor shows where it came from. Muted: strong
+## colour is kept for meaning.
+const FLOOR_COLOR: Array[Color] = [Color("#ffb67c"), Color("#f4e8d2"), Color("#b6d0f0")]
 ## One room in this many has a tired tube. Its light sags by this share, a few
 ## times a minute, never enough to look like a signal.
 const TIRED_EVERY := 9
@@ -53,7 +53,7 @@ func _init(origin: Vector3i) -> void:
 	var toward := offset_of(origin) / OFFSET
 	_seed = origin.x + 3 * origin.y + 9 * origin.z
 	set_process(is_tired())
-	var color := COOL if (origin.x + 3 * origin.y + 5 * origin.z) % COOL_EVERY == 0 else WARM
+	var color := FLOOR_COLOR[origin.y]
 	light.position = offset_of(origin)
 	light.omni_range = REACH
 	light.omni_attenuation = FALLOFF

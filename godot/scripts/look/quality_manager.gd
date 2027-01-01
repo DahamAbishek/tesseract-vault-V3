@@ -4,11 +4,15 @@ extends RefCounted
 ## `-- --quality=low`, or call set_tier().
 
 const ARGUMENT := "--quality="
+const HAZE_ARGUMENT := "--haze"
 const DEFAULT := LookPresets.HIGH
 
 var tier := ""
 ## Effects switched off by hand, for comparing. Forgotten when the tier changes.
 var switched_off: Array[String] = []
+
+## Haze that catches the lamps, in Cinematic only and for pictures only.
+var haze := HAZE_ARGUMENT in OS.get_cmdline_user_args()
 
 var _lighting: LightingRig
 
@@ -28,7 +32,7 @@ func set_tier(wanted: String) -> void:
 		wanted = DEFAULT
 	tier = wanted
 	switched_off.clear()
-	_lighting.apply(LookPresets.by_name(tier))
+	_lighting.apply(_look())
 
 
 ## A debug aid. Returns whether the effect is on now.
@@ -37,11 +41,20 @@ func toggle_effect(effect: String) -> bool:
 		switched_off.erase(effect)
 	else:
 		switched_off.append(effect)
-	var look := LookPresets.by_name(tier)
+	var look := _look()
 	for off in switched_off:
 		look = look.without(off)
 	_lighting.apply(look)
 	return effect not in switched_off
+
+
+func _look() -> LookPreset:
+	var look := LookPresets.by_name(tier)
+	if haze and tier == LookPresets.CINEMATIC:
+		look.volumetric = LookPresets.PICTURE_HAZE
+		# Real haze takes the place of the painted one.
+		look.haze = 0.0
+	return look
 
 
 func next_tier() -> void:

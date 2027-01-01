@@ -4,7 +4,7 @@ shader_type spatial;
 //
 // Drawn in the see-through pass after the walls, and writing depth, so walls
 // never tint a person. The prepass is what lets it cast a shadow.
-render_mode blend_mix, depth_prepass_alpha, cull_back;
+render_mode blend_mix, depth_prepass_alpha, cull_back, fog_disabled;
 
 uniform sampler2D albedo_map : source_color;
 uniform sampler2D normal_map : hint_normal;

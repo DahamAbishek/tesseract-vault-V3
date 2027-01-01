@@ -30,6 +30,7 @@ func run() -> void:
 	_stage.add_child(main)
 	await frames(2)
 	main._hud.visible = false
+	main.quality.haze = true
 	main.quality.set_tier(LookPresets.CINEMATIC)
 	await _level_4()
 	await _level_1()

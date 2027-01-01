@@ -3,8 +3,8 @@
 | Milestone | State |
 | --- | --- |
 | M0 Orient, baseline, inventory, trial export | done. Open: the budget run needs mains power |
-| Your answers to Phase 3 (lamp colour per layer, haze in Cinematic) | next |
-| M1 App shell, theme, HUD | |
+| Your answers to Phase 3 (lamp colour per layer, haze for pictures) | done |
+| M1 App shell, theme, HUD | next |
 | M2 Menus, settings, credits | |
 | M3 Saves, scores, level select | |
 | M4 Audio | |

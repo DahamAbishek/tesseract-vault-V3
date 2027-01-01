@@ -7,6 +7,10 @@ const FLAT := "flat"
 const LOW := "low"
 const MEDIUM := "medium"
 const HIGH := "high"
+## Density of the haze in pictures. Any that can be seen at all pulls open
+## doorways and walls closer together than READABILITY allows, so no tier that
+## is played has it: see QualityManager.haze.
+const PICTURE_HAZE := 0.03
 const CINEMATIC := "cinematic"
 
 

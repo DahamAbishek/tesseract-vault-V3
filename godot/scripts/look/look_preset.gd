@@ -16,7 +16,7 @@ const EFFECTS: Dictionary[String, Array] = {
 	"glow": ["glow"],
 	"grade": ["grade"],
 	"grain and vignette": ["grain", "vignette"],
-	"haze": ["haze"],
+	"haze": ["haze", "volumetric"],
 	"dust": ["dust"],
 	"antialiasing": ["msaa", "render_scale"],
 }
@@ -101,6 +101,9 @@ var vignette := 0.0
 ## people, icons and treasure are never hazed.
 var haze := 0.0
 var haze_color := Color(0.1, 0.13, 0.18)
+## Density of real haze that catches the lamps. Each room holds its own, so the
+## black around the vault stays black. For pictures only: see the Phase 3 report.
+var volumetric := 0.0
 var dust := false
 var msaa := Viewport.MSAA_4X
 ## Above 1 draws more pixels than the screen has.

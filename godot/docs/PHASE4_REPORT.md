@@ -49,3 +49,25 @@ Templates were not installed. I downloaded the official 4.8 package (1.35 GB, SH
 - **HDRI:** in the package.
 - **Start to first frame, then quit:** 7.4 s the first time, 2.8 s the second (on battery).
 - Needed to get it to run: nothing.
+
+## Your answers to Phase 3
+
+**One lamp colour per floor (your answer 5).** Rooms that start on the bottom floor have sodium lamps (`#ffb67c`), the middle floor bulbs (`#f4e8d2`), the top floor daylight tubes (`#b6d0f0`). The colour belongs to the room, like the painted marks, so a room that has been turned to another floor shows where it came from. It replaces the old mix of warm and cool lamps.
+
+**Real haze in Cinematic, for pictures (your answer 6).** Each room holds its own haze, which catches its lamp and turns with it. **It is not on when you just choose Cinematic**: start with `--quality=cinematic --haze`, or use `capture_hero.gd`, which now does. The reason is measured. READABILITY allows open doorways and far walls to lose 10% of the difference they have in Flat (10.1). With haze they lost more at every density I tried:
+
+| Density | 0.005 | 0.008 | 0.012 | 0.025 |
+| --- | --- | --- | --- | --- |
+| Difference (needs 9.1) | 8.5 | 8.2 | 7.8 | 6.9 |
+
+Pictures use 0.03. I did not touch the limit. People, icons, treasure and the exit are kept out of the haze. The text labels are not (the engine has no switch for it), so they look a little paler in pictures.
+
+    LIGHTING RESULT: 181077 checks, 0 failures
+    GI RESULT: 11 checks, 0 failures
+    READABILITY RESULT: 753 checks, 0 failures   (low and medium)
+    READABILITY RESULT: 753 checks, 0 failures   (high and cinematic)
+    QUALITY RESULT: 140 checks, 0 failures
+
+QUALITY has 13 checks more: haze is off in every tier, and the switch only works in Cinematic.
+
+The six hero shots were taken again. The floors now read as three bands, cool on top, neutral, warm at the bottom, with a soft glow around the vault. In the win shot two rooms on the left of the top floor glow warm: they were turned up from below.

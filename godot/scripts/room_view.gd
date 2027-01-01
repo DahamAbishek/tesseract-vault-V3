@@ -23,6 +23,7 @@ var pattern := 0
 ## so that it stays with the room.
 var origin := Vector3i.ZERO
 var lamp: RoomLamp
+var haze: FogVolume
 var dust: RoomDust
 var _lock_label: Label3D
 
@@ -82,6 +83,20 @@ func set_lamp(wanted: bool, energy: float, tube_energy: float) -> void:
 		lamp = null
 	if lamp != null:
 		lamp.set_energy(energy, tube_energy)
+
+
+## Haze that catches the lamps, in Cinematic only. It rides along with its room.
+func set_haze(density: float) -> void:
+	if density > 0.0 and haze == null:
+		haze = FogVolume.new()
+		haze.size = Vector3.ONE * Layout.ROOM_PITCH
+		haze.material = FogMaterial.new()
+		add_child(haze)
+	elif density == 0.0 and haze != null:
+		haze.free()
+		haze = null
+	if haze != null:
+		(haze.material as FogMaterial).density = density
 
 
 func set_dust(wanted: bool) -> void:
