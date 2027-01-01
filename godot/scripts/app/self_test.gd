@@ -8,6 +8,8 @@ extends Node
 ## tools/check_release.ps1 runs it and judges the numbers.
 
 const FLAG := "--selftest"
+## The same without measuring the tiers, which takes most of the time.
+const QUICK := "--selftest-quick"
 const REPORT := "selftest.json"
 ## A winning run of each level. tests/ is not in a build, so they are here.
 ## `x1-` turns layer 1 of axis x counter-clockwise.
@@ -40,7 +42,11 @@ func _init(app: App) -> void:
 
 
 static func is_asked() -> bool:
-	return FLAG in OS.get_cmdline_user_args()
+	return FLAG in OS.get_cmdline_user_args() or _is_quick()
+
+
+static func _is_quick() -> bool:
+	return QUICK in OS.get_cmdline_user_args()
 
 
 func _ready() -> void:
@@ -50,7 +56,8 @@ func _ready() -> void:
 	_check_package()
 	_check_round_trips()
 	await _play_levels()
-	await _measure()
+	if not _is_quick():
+		await _measure()
 	_finish()
 
 

@@ -2,17 +2,16 @@
 
 | Milestone | State |
 | --- | --- |
-| M0 Orient, baseline, inventory, trial export | done. Open: the budget run needs mains power |
+| M0 Orient, baseline, inventory, trial export | done |
 | Your answers to Phase 3 (lamp colour per layer, haze for pictures) | done |
 | M1 App shell, theme, HUD | done |
 | M2 Menus, settings, credits | done |
 | M3 Saves, scores, level select | done |
 | M4 Audio | done. Nobody has listened to it |
-| M5 Windows export, release check, documents | next |
+| M5 Windows export, release check, documents | done |
 
 **Open problems**
 
-- The budget has not been measured since Phase 3: the laptop has been on battery, where every tier is held at 60 fps.
 - `assets/hdri/.../empty_warehouse_01_1k.hdr.import` is modified and not committed. Your open Godot editor changed it at 16:32 (the HDRI is now compressed, with mipmaps), not me. All tests pass with it. Left alone, as you asked for anything unexpected.
 
 ## Inventory (as Phase 3 left it)

@@ -18,7 +18,7 @@ Branch `godot-phase4`, from `godot-phase3` at `4e93e35`. Godot 4.8.stable.offici
     READABILITY RESULT: 753 checks, 0 failures  (low and medium, and again high and cinematic)
     QUALITY RESULT: 127 checks, 0 failures
 
-**Budget: not measured.** The laptop was on battery (Balanced plan). In that state something outside the game holds it at 60 fps, as at the end of Phase 3, so a run would fail for a reason that is not the game's. It has to be repeated on mains power.
+**Budget: not measured at this point** (it was later, see M5). The laptop was on battery (Balanced plan). In that state something outside the game holds it at 60 fps, as at the end of Phase 3, so a run would fail for a reason that is not the game's. It has to be repeated on mains power.
 
 **Working tree:** one unexpected change, in the HDRI's `.import` file, made by your open editor. Shown in `PHASE4_PROGRESS.md` and left alone.
 
@@ -164,3 +164,139 @@ Switching tiers in the menu against starting at that tier differs by 0.011, 0.00
     UI RESULT: 168104 checks, 0 failures  (screens)
 
 **What the pictures show** (`docs/screens/p4/m4/`): only Settings changed. Camera moved to the left column, Sound is at the top right. The left column is now full.
+
+## M5: Windows release, release check, documents
+
+**The release** is `godot/build/TesseractVault-0.1.0-windows-x64.zip` (not in git): 80.7 MB, SHA-256
+
+    7E0ED8D8B0762EA6E3638DDD374AEB3B3D14B8209694BF3C8EA54D1D61994B52
+
+It holds one program, `README.txt` and `THIRD_PARTY.txt`. How to build and check it: `docs/RELEASE.md`.
+
+- **Embedded package: on.** With and without it, the icon and the version details were right and the game ran. One file cannot be separated from its data. Nothing needed `rcedit`: Godot 4.8 writes the icon itself, so no tool was installed and no editor setting changed.
+- **Shader baker: on.** First start until the menu shows, three runs each with an empty profile: 9.3, 5.1, 4.7 s without, 2.8, 2.7, 2.6 s with. The middle values differ by 47% (the limit was 25%), for 11 MB more (the limit was 100). Second starts are about the same, and so is the worst frame of the first game (24 to 36 ms without, 23 to 33 ms with). The graphics driver keeps its own cache, which I did not clear.
+- **D3D12 files:** the export makes none, so none are in the zip. The check would notice if that changed.
+- **The icon** is drawn by `tools/make_icon.gd`: three floors, the top one turning. At 32 pixels it is still clear.
+- **Demo video: not made.** It was optional, and there is no `ffmpeg` here to turn it into an MP4.
+
+### Speed
+
+Mains power, Windows power plan Balanced, RTX 5050 Laptop, 1920x1080, vsync off. Limits in brackets.
+
+| | Average, still | Worst second, turning | Worst frame | Video memory |
+| --- | --- | --- | --- | --- |
+| Editor, Low | 2.69 ms (3.5) | 359 fps (120) | 8.9 ms (20) | 491 MB (2 GB) |
+| Editor, Medium | 3.77 ms (6) | 258 fps (90) | 10.0 ms (25) | 565 MB (2 GB) |
+| Editor, High | 3.79 ms (10) | 260 fps (60) | 9.4 ms (30) | 572 MB (3 GB) |
+| Build, Low | 2.95 ms (3.5) | 331 fps (120) | 8.0 ms (20) | 478 MB (2 GB) |
+| Build, Medium | 3.90 ms (6) | 252 fps (90) | 8.9 ms (25) | 553 MB (2 GB) |
+| Build, High | 3.88 ms (10) | 253 fps (60) | 8.6 ms (30) | 559 MB (3 GB) |
+| Build, Cinematic | 7.69 ms | 128 fps | 12.4 ms | 1027 MB |
+
+All within the limits. "Editor" is the middle one of three rounds of `run_quality.gd -- --budget`. "Build" is the slower of the two runs of the release check, number by number. This is also the budget run that was still owed from Phase 3.
+
+    QUALITY first 3 s: worst frame 47.3 ms; first suspicion, alarm, arrest and win: worst frame 20.7 ms
+    QUALITY RESULT: 13 checks, 0 failures
+
+The 47 ms frame is a level being built. In the app the screen is black at that moment.
+
+### Release check
+
+    POWER  mains, Balanced
+    first: first menu after 2629 ms, worst frame of the first game 25.9 ms
+    first: low       average 2.94 ms, worst second 333 fps, worst frame 7.2 ms, memory 478 MB
+    first: medium    average 3.87 ms, worst second 252 fps, worst frame 8.9 ms, memory 553 MB
+    first: high      average 3.88 ms, worst second 253 fps, worst frame 8.2 ms, memory 559 MB
+    first: cinematic average 7.69 ms, worst second 128 fps, worst frame 12.4 ms, memory 1,027 MB
+    second: first menu after 2134 ms, worst frame of the first game 27.5 ms
+    second: low       average 2.95 ms, worst second 331 fps, worst frame 8.0 ms, memory 478 MB
+    second: medium    average 3.90 ms, worst second 253 fps, worst frame 7.9 ms, memory 553 MB
+    second: high      average 3.88 ms, worst second 253 fps, worst frame 8.6 ms, memory 559 MB
+    second: cinematic average 7.68 ms, worst second 128 fps, worst frame 12.4 ms, memory 1,027 MB
+    PLANTED a build without the levels: exit code -1073741819, found out: True
+    RELEASE RESULT: 53 checks, 0 failures
+
+### All tests, one last time
+
+`tools/run_tests.ps1`, which is new:
+
+    quality           QUALITY RESULT: 140 checks, 0 failures
+    ui_screens        UI RESULT: 168877 checks, 0 failures
+    readability_low   READABILITY RESULT: 753 checks, 0 failures
+    readability_high  READABILITY RESULT: 753 checks, 0 failures
+    ui_flow           UI RESULT: 635 checks, 0 failures
+    play_high         PLAY RESULT: 62 checks, 0 failures
+    lighting          LIGHTING RESULT: 181077 checks, 0 failures
+    audio             AUDIO RESULT: 1044 checks, 0 failures
+    kit               KIT RESULT: 23770 checks, 0 failures
+    parity            PARITY RESULT: 2904 checks, 0 failures
+    unit              UNIT RESULT: 182 checks, 0 failures
+    vision            VISION RESULT: 3198 checks, 0 failures
+    orbit             ORBIT RESULT: 1045 checks, 0 failures
+    assets            ASSETS RESULT: 279 checks, 0 failures
+    save              SAVE RESULT: 2786 checks, 0 failures
+    play_low          PLAY RESULT: 62 checks, 0 failures
+    smoke             SMOKE RESULT: 1675 checks, 0 failures
+    anim              ANIM RESULT: 2904 checks, 0 failures
+    settings          SETTINGS RESULT: 278 checks, 0 failures
+    gi                GI RESULT: 11 checks, 0 failures
+    TESTS RESULT: 20 runners, 0 failed
+
+The three `ConfigFile parse error` lines in the output of `run_settings` are the test feeding it damaged files.
+
+**The whole way through with real key presses and clicks** (start, menu, play, win, next level, lose, retry, pause, quit to the menu, close the app, Continue) is the `flow` half of `run_ui`. At High and at Low:
+
+    flow at high: UI RESULT: 635 checks, 0 failures
+    flow at low: UI RESULT: 635 checks, 0 failures
+
+No beat ended in a snap, and the log had no errors or warnings.
+
+**Your real data folder**, `%APPDATA%\TesseractVault`, before and after the whole suite: byte for byte the same. It holds no saves, scores or settings, only engine logs from my first exports:
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `logs/godot.log` | 154 | `ee360288026056fc...` |
+| `logs/godot2027-01-01T18.23.54.log` | 5504 | `52e3744f776c5c2d...` |
+| `logs/godot2027-01-01T18.33.33.log` | 154 | `ee360288026056fc...` |
+| `logs/godot2027-01-01T18.36.31.log` | 154 | `ee360288026056fc...` |
+
+The final build and check did not change it either.
+
+### Frozen parts
+
+`git diff --stat godot-phase3..HEAD` is empty for `godot/rules`, `godot/data`, `godot/tests/golden`, and for everything outside `godot/`.
+
+## Edits to older tests
+
+| File | Edit |
+| --- | --- |
+| `run_quality.gd` | Flat is compared only where neither HUD covers the picture. 13 checks more for haze. Measuring code moved to `FrameMeter` |
+| `run_perf.gd` | Measuring code moved to `FrameMeter` |
+| `run_assets.gd` | Accepts OFL 1.1, for fonts that have their licence text beside them |
+
+No limit and no expected value was changed.
+
+## Written outside the repository
+
+- `%APPDATA%\Godot\export_templates\4.8.stable`: the Windows export templates. Delete the folder to undo it.
+- `%APPDATA%\TesseractVault\logs`: a few engine logs from my exports. They hold nothing of yours and can go. The build script now keeps its logs in `godot/build`.
+
+## What was wrong in the prompt
+
+- **`data/*.json` does not go missing in an export.** Godot packs `.json` files by itself. The filter stays in, to be explicit.
+- **No `rcedit` and no D3D12 files.** Both are out of date for 4.8.
+- **Events have no types.** The rules announce sentences. The sound table recognises those by their beginning and end, and a test reads the rules' source to catch a new one.
+- **Haze in Cinematic** cannot be on while you play without failing the readability test, so it is a switch for pictures.
+
+## Open questions for you
+
+1. **How does it sound?** I can't tell. `scenes/dev/sound_test.tscn`, ten minutes. Which cues should change?
+2. **Music:** none, one quiet loop, or never?
+3. **Your name** in the credits: `AUTHOR` in `scripts/app/app_info.gd` is empty.
+4. **The HDRI's `.import` file**, changed by your open editor and not committed. The release contains that version. Shall I commit it, or put the old one back?
+5. **`N` and `B`** go on with the other level's saved run. Would you rather have them start it over?
+6. **The level cards** tell their state in words only. Should "Completed" have a mark that is seen faster?
+
+## Not done
+
+Gamepad and key rebinding, signing, an installer, other systems, a better message than a crash if the package is broken, and a check on a second computer.
